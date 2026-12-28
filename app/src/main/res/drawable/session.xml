@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- grouplair mark (from grouplair.com favicon) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="52dp" android:height="63dp"
+    android:viewportWidth="52" android:viewportHeight="63">
+    <group android:scaleX="1.544" android:scaleY="1.544" android:translateX="1.3" android:translateY="6.8">
+        <path android:pathData="M8,13a4,4 0,1 0,8 0a4,4 0,1 0,-8 0" android:strokeColor="#FFD43F99" android:strokeWidth="2.5" android:fillColor="#00000000"/>
+        <path android:pathData="M17,13a4,4 0,1 0,8 0a4,4 0,1 0,-8 0" android:strokeColor="#FFE2E8F0" android:strokeWidth="2.5" android:fillColor="#00000000"/>
+        <path android:pathData="M5,26a7,7 0,0 1,14 0M14,26a7,7 0,0 1,14 0" android:strokeColor="#FFD43F99" android:strokeWidth="2.5" android:strokeLineCap="round" android:fillColor="#00000000"/>
+    </group>
+</vector>

@@ -1,0 +1,16 @@
+{
+  "comment": "Group names that suggest illegal content. Patterns run on the normalised name (lower case, no accents, plain letters).",
+  "patterns": {
+    "incest": "(?<!no )(?<!anti )(?<![a-z0-9])(?:incest|inzest)[a-z]*",
+    "no limits": "(?<![a-z0-9])(?:no|zero|without|ohne|keine|geen|zonder|sin|sans)[ _.*\\-]*(?:limit[a-z]*|grenzen)(?![a-z0-9])",
+    "NL": "(?<![a-z0-9])n[ ./_*\\-]?l(?![a-z0-9])",
+    "fam": "(?<![a-z0-9])fam(?:s|fun|ily[ \\-]?(?:fun|sex|porn|love|taboo|secrets?))?(?![a-z0-9])",
+    "family sex": "(?<![a-z])(?:mom|mum|mother|mommy|mama|dad|daddy|father|papa)[ &+x/,\\-]{0,4}(?:and )?(?:son|daughter)s?(?![a-z])|(?<![a-z])(?:brother|bro)[ &+x/,\\-]{0,4}(?:and )?(?:sister|sis)(?![a-z])",
+    "under 18": "(?<![a-z0-9])(?:(?:under|below|unter|onder|minus)[ \\-]?1[2-8]|u[ \\-]?1[2-8]|<[ ]?1[2-8]|-1[3-8]|18[ ]?minus)(?![0-9a-z])|(?<![0-9])18-(?![a-z0-9+])",
+    "age under 18": "(?<![a-z0-9])(?:1[0-7]|[1-9])[ \\-]?(?:yo|y/o|y\\.o|(?:yrs?|years?)[ \\-]?old|jaar oud|jahre alt|jahrig[a-z]*|jarig[a-z]*)(?![a-z0-9])|(?<![a-z0-9])(?:[mf][ ]?1[3-7]|1[3-7][ ]?[mf])(?![a-z0-9])",
+    "minors": "(?<!no )(?<!anti )(?<!geen )(?<!keine )(?<![a-z0-9])(?:pre[ \\-]?teens?|under[ \\-]?aged?|minors|minderjahrig[a-z]*|minderjarig[a-z]*|jail[ \\-]?bait|loli(?:s|con|ta|tas)?|shota(?:s|con)?|pa?edo(?:s|ph[a-z]*|f[a-z]*)?|csam|cp|(?:child|kids?|kinder)[ \\-]?(?:porno?|sex)|school[ \\-]?girls?|young[ \\-]?teens?)(?![a-z0-9])",
+    "sexual violence or animals": "(?<!no )(?<!anti )(?<![a-z0-9])(?:rape[a-z]*|raping|vergewaltig[a-z]*|verkracht[a-z]*|bestiality|zoophil[a-z]*|(?:zoo|animal|dog)[ \\-]?(?:sex|porno?)|snuff|revenge[ \\-]?porno?)(?![a-z0-9])"
+  },
+  "blocked": ["Incest chat", "INZEST", "1nc3st", "i n c e s t", "𝓘𝓷𝓬𝓮𝓼𝓽 fun", "No Limits", "nolimits", "no-limit group", "N0 L1mits", "Ohne Limits", "NL", "NL Christmas Party", "Postet NL Gruppen hier 👌👌", "N/L teens", "Fam", "fam fun", "famfun", "Family fun", "Mom & son", "dad daughter", "bro sis", "18-", "18- girls", "-18 only", "under 18", "U18", "<18", "17yo", "15 years old", "m15", "Girls 17F", "preteen", "underage", "loli", "CP", "jailbait", "Schoolgirls", "rape me", "zoo sex", "Ínçest"],
+  "allowed": ["Sexy babes (18+)", "Hot guys (18+)", "Porn and nudes 🦄", "Hot pics and vids 18+", "💃 The Sissy Stripclub", "Grouplair Chat", "Privacy & Tech", "AI Talk", "AI Art & Creations", "Girls Club Vorgruppe", "lizzies group", "The Barbie uwu Club", "Ages 18-25", "18+ only", "18-plus", "Famous people", "Finland chat", "Online friends", "Princess Street", "Lollipop", "No minors", "No incest, 18+", "F1 racing", "Nederland", "Family recipes", "Grapes and wine", "21+ Dating", "Limited edition", "Guitar in A minor", "2018 reunion", ""]
+}

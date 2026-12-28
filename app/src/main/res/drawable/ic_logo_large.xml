@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- grouplair badge: dark rounded tile + people mark (favicon) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="146dp" android:height="146dp" android:viewportWidth="32" android:viewportHeight="32">
+    <path android:pathData="M8,0h16a8,8 0,0 1,8 8v16a8,8 0,0 1,-8 8h-16a8,8 0,0 1,-8 -8v-16a8,8 0,0 1,8 -8z" android:fillColor="#FF151E2E"/>
+        <path android:pathData="M8,13a4,4 0,1 0,8 0a4,4 0,1 0,-8 0" android:strokeColor="#FFD43F99" android:strokeWidth="2.5" android:fillColor="#00000000"/>
+        <path android:pathData="M17,13a4,4 0,1 0,8 0a4,4 0,1 0,-8 0" android:strokeColor="#FFE2E8F0" android:strokeWidth="2.5" android:fillColor="#00000000"/>
+        <path android:pathData="M5,26a7,7 0,0 1,14 0M14,26a7,7 0,0 1,14 0" android:strokeColor="#FFD43F99" android:strokeWidth="2.5" android:strokeLineCap="round" android:fillColor="#00000000"/>
+</vector>
