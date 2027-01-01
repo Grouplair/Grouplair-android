@@ -8,20 +8,20 @@ import androidx.compose.runtime.getValue
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import network.loki.messenger.R
-import org.thoughtcrime.securesms.BaseActionBarActivity
+import org.thoughtcrime.securesms.ScreenLockActionBarActivity
 import org.thoughtcrime.securesms.onboarding.OnBoardingPreferences.HAS_VIEWED_SEED
 import org.thoughtcrime.securesms.preferences.PreferenceStorage
 import org.thoughtcrime.securesms.ui.setComposeContent
 
 @AndroidEntryPoint
-class RecoveryPasswordActivity : BaseActionBarActivity() {
+class RecoveryPasswordActivity : ScreenLockActionBarActivity() {
 
     private val viewModel: RecoveryPasswordViewModel by viewModels()
 
     @Inject lateinit var prefsStorage: PreferenceStorage
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+    override fun onCreate(savedInstanceState: Bundle?, ready: Boolean) {
+        super.onCreate(savedInstanceState, ready)
         supportActionBar!!.title = resources.getString(R.string.sessionRecoveryPassword)
 
         setComposeContent {

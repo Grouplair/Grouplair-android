@@ -51,8 +51,6 @@ class GroupDmPolicyTest {
         reply = ok("members"); policy.refresh(g)
         assertEquals(true, policy.accept(g, member))
         assertEquals(false, policy.accept(g, outsider))
-        assertTrue(policy.canMessage(g, member))
-        assertFalse(policy.canMessage(g, outsider))
     }
 
     @Test fun staleAfterTenMinutes() = runTest {

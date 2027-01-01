@@ -14,10 +14,6 @@ object ModerationMenu {
         MUTE("mute_member", R.string.sucsession_mod_mute),
         KICK("kick", R.string.sucsession_mod_kick, needsConfirm = true),
         BAN("ban", R.string.sucsession_mod_ban, needsConfirm = true),
-        MUTE_GROUP("mute_group", R.string.sucsession_mod_mute_group),
-        UNMUTE_GROUP("unmute_group", R.string.sucsession_mod_unmute_group),
-        SLEEP("sleep", R.string.sucsession_mod_sleep),
-        WAKE("wake", R.string.sucsession_mod_wake),
     }
 
     data class Request(val action: String, val minutes: Int? = null)
@@ -29,9 +25,6 @@ object ModerationMenu {
         if (hasHash && "delete" in allowed) add(Option.DELETE)
         if (incoming) addAll(MEMBER_OPTIONS.filter { it.action in allowed })
     }
-
-    fun groupOptions(allowed: List<String>): List<Option> =
-        listOf(Option.MUTE_GROUP, Option.UNMUTE_GROUP, Option.SLEEP, Option.WAKE).filter { it.action in allowed }
 
     fun request(option: Option): Request = when (option) {
         Option.TIMEOUT_30M -> Request("timeout", 30)

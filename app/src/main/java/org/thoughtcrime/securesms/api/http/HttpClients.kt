@@ -12,8 +12,15 @@ private const val DEFAULT_TIMEOUT_SECONDS = 120L
 
 const val HTTP_EXECUTOR_SEMAPHORE_NAME = "HttpExecutorSemaphore"
 
+/** How many requests run at once is up to the semaphore; OkHttp's own limit of 5 per host would hold back everything over one path. */
+private fun ownDispatcher() = okhttp3.Dispatcher().apply {
+    maxRequests = 64
+    maxRequestsPerHost = 64
+}
+
 fun createSeedSnodeOkHttpClient(): OkHttpClient.Builder {
     return OkHttpClient().newBuilder()
+        .dispatcher(ownDispatcher())
         .callTimeout(DEFAULT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .connectTimeout(DEFAULT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .readTimeout(DEFAULT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
@@ -31,6 +38,7 @@ fun createRegularNodeOkHttpClient(): OkHttpClient.Builder {
     val sslContext = SSLContext.getInstance("TLS")
     sslContext.init(null, arrayOf( trustManager ), SECURE_RANDOM)
     return OkHttpClient().newBuilder()
+        .dispatcher(ownDispatcher())
         .sslSocketFactory(sslContext.socketFactory, trustManager)
         .hostnameVerifier { _, _ -> true }
         .callTimeout(DEFAULT_TIMEOUT_SECONDS, TimeUnit.SECONDS)

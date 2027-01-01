@@ -142,7 +142,10 @@ class UnsupportedMessageReprocessor @Inject constructor(
                     currentUserId = ctx.currentUserId,
                     serverTimestampMs = record.serverTimestampMs,
                     serverExpiryMs = record.serverExpiryMs,
-                )
+                ).also {
+                    if (org.thoughtcrime.securesms.grouplair.GroupDms.isForGroupIdentity(it.message))
+                        throw org.session.libsignal.exceptions.NonRetryableException("Not for this account")
+                }
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e

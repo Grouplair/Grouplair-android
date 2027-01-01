@@ -60,6 +60,7 @@ class WebRtcCallActivity : ScreenLockActionBarActivity() {
         const val ACTION_START_CALL = "start-call"
 
         const val EXTRA_RECIPIENT_ADDRESS = "RECIPIENT_ID"
+        const val EXTRA_CALL_ID = "call_id"
 
         fun getCallActivityIntent(context: Context): Intent{
             return Intent(context, WebRtcCallActivity::class.java)
@@ -208,7 +209,9 @@ class WebRtcCallActivity : ScreenLockActionBarActivity() {
             viewModel.createCall(IntentCompat.getParcelableExtra(intent, EXTRA_RECIPIENT_ADDRESS, Address::class.java)!!)
         }
         if (intent.action == ACTION_ANSWER) {
-            answerCall()
+            // From the notification: this may come late (unlocking first), so it counts for that call only
+            val callId = intent.getStringExtra(EXTRA_CALL_ID)?.let { runCatching { java.util.UUID.fromString(it) }.getOrNull() }
+            if (callId != null) viewModel.answerCall(callId)
         }
 
         if (intent.action == ACTION_FULL_SCREEN_INTENT) {

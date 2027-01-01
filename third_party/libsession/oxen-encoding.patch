@@ -1,0 +1,54 @@
+diff --git a/oxenc/bt_serialize.h b/oxenc/bt_serialize.h
+index 81cd573..695802f 100644
+--- a/oxenc/bt_serialize.h
++++ b/oxenc/bt_serialize.h
+@@ -390,6 +390,25 @@ namespace detail {
+             std::same_as<T, std::string> || std::integral<T> || bt_output_dict_container<T> ||
+             bt_output_list_container<T> || tuple_like<T>;
+ 
++    // Maximum nesting of lists and dicts.
++    inline constexpr int MAX_NESTING_DEPTH = 128;
++    class nesting_guard {
++        static int& depth() {
++            thread_local int d = 0;
++            return d;
++        }
++
++      public:
++        nesting_guard() {
++            if (depth() >= MAX_NESTING_DEPTH)
++                throw bt_deserialize_invalid{"bt data is nested too deeply"};
++            ++depth();
++        }
++        ~nesting_guard() { --depth(); }
++        nesting_guard(const nesting_guard&) = delete;
++        nesting_guard& operator=(const nesting_guard&) = delete;
++    };
++
+     // General template and base case; this base will only actually be invoked when Ts... is empty,
+     // which means we reached the end without finding any variant type capable of holding the value.
+     template <typename Variant, typename... Ts>
+@@ -833,6 +852,7 @@ class bt_list_consumer {
+     /// inefficient for large, nested structures (unless the values only need to be skipped but
+     /// aren't separately needed).  This, however, does not require dynamic memory allocation.
+     std::string_view consume_list_data() {
++        detail::nesting_guard guard;
+         auto orig = data;
+         if (data.size() < 2 || !is_list())
+             throw bt_deserialize_invalid_type{"next bt value is not a list"};
+@@ -854,6 +874,7 @@ class bt_list_consumer {
+     /// inefficient for large, nested structures (unless the values only need to be skipped but
+     /// aren't separately needed).  This, however, does not require dynamic memory allocation.
+     std::string_view consume_dict_data() {
++        detail::nesting_guard guard;
+         auto orig = data;
+         if (data.size() < 2 || !is_dict())
+             throw bt_deserialize_invalid_type{"next bt value is not a dict"};
+@@ -1476,6 +1497,7 @@ namespace detail {
+     template struct bt_deserialize<uint64_t>;
+ 
+     inline void bt_deserialize<bt_value>::operator()(std::string_view& s, bt_value& val) {
++        nesting_guard guard;
+         if (s.size() < 2)
+             throw bt_deserialize_invalid(
+                     "Deserialization failed: end of string found where bt-encoded value "

@@ -30,7 +30,7 @@ kotlinxImmutableVersion = "0.5.1"
 kryoVersion = "5.6.2"
 kspVersion = "2.3.11"
 legacySupportV13Version = "1.0.0"
-libsessionUtilAndroidVersion = "1.1.0-58-gc5c6c89"
+libsessionUtilAndroidVersion = "1.1.0-58-gc5c6c89-gl1"
 media3ExoplayerVersion = "1.11.0"
 mockitoCoreVersion = "5.23.0"
 navVersion = "2.9.8"
@@ -105,6 +105,7 @@ androidx-compose-ui = { module = "androidx.compose.ui:ui" }
 androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4", version.ref = "uiTestJunit4Version" }
 androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest", version.ref = "uiTestJunit4Version" }
 androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
+androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 androidx-ui-test-junit4-android = { module = "androidx.compose.ui:ui-test-junit4-android" }
 agpApi = { module = "com.android.tools.build:gradle-api", version.ref = "gradlePluginVersion" }
 assertj-core = { module = "org.assertj:assertj-core", version.ref = "assertjCoreVersion" }

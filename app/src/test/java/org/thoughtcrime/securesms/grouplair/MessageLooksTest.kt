@@ -40,13 +40,6 @@ class MessageLooksTest {
         assertEquals(MessageLook(8), MessageLook.parse("""{"b":8,"new":1}""".toByteArray()))
     }
 
-    @Test fun `tapping an effect again removes it, another colour replaces it`() {
-        val red = MessageLook().toggled(TextEffect.COLOUR, 0, 4, 1)
-        assertEquals(listOf(LookSpan(1, 0, 4, 2)), red.toggled(TextEffect.COLOUR, 0, 4, 2).spans)
-        assertEquals(emptyList<LookSpan>(), red.toggled(TextEffect.COLOUR, 0, 4, 1).spans)
-        assertEquals(2, red.toggled(TextEffect.COLOUR, 1, 4, 1).spans.size)
-    }
-
     @Test fun `ids are fixed`() {
         assertEquals((0..8).toList(), BubbleStyle.entries.map { it.id })
         assertEquals((1..13).toList(), TextEffect.entries.map { it.id })

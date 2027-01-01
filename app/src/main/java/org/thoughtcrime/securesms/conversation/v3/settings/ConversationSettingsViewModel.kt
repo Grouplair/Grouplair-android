@@ -52,6 +52,7 @@ import org.session.libsession.utilities.withMutableUserConfigs
 import org.session.libsession.utilities.withUserConfigs
 import org.session.libsignal.utilities.AccountId
 import org.session.libsignal.utilities.Log
+import org.thoughtcrime.securesms.grouplair.GroupMenu
 import org.thoughtcrime.securesms.conversation.v2.ConversationActivityV2
 import org.thoughtcrime.securesms.conversation.v2.utilities.TextUtilities.textSizeInBytes
 import org.thoughtcrime.securesms.conversation.v3.ConversationV3Destination
@@ -536,26 +537,20 @@ class ConversationSettingsViewModel @AssistedInject constructor(
             }
 
             conversation.is1on1 -> {
-                val mainOptions = mutableListOf<OptionsItem>()
                 val dangerOptions = mutableListOf<OptionsItem>()
+                val active = !conversation.blocked // some options are only for people who aren't blocked
 
-                mainOptions.addAll(listOf(
+                val chatOptions = listOfNotNull(
+                    optionSearch,
+                    optionAttachments,
+                    if (active) optionDisappearingMessage(disappearingSubtitle) else null,
                     optionCopyAccountId,
-                    optionSearch
-                ))
-
-                // these options are only for users who aren't blocked
-                if(!conversation.blocked) {
-                    mainOptions.addAll(listOf(
-                        optionDisappearingMessage(disappearingSubtitle),
-                        if(pinned) optionUnpin else optionPin,
-                        optionNotifications(notificationIconRes, notificationSubtitle),
-                    ))
-                }
-
-                // finally add attachments
-                mainOptions.add(optionAttachments)
-                mainOptions.add(optionAutoDownload(conversation))
+                )
+                val myOptions = listOfNotNull(
+                    if (active) optionNotifications(notificationIconRes, notificationSubtitle) else null,
+                    (if (pinned) optionUnpin else optionPin).takeIf { active },
+                    optionAutoDownload(conversation),
+                )
 
                 dangerOptions.addAll(listOfNotNull(
                     // Grouplair: the bot can't be blocked, only unblocked
@@ -567,15 +562,9 @@ class ConversationSettingsViewModel @AssistedInject constructor(
                 ))
 
                 listOf(
-                    OptionsCategory(
-                        items = listOf(
-                            OptionsSubCategory(items = mainOptions),
-                            OptionsSubCategory(
-                                danger = true,
-                                items = dangerOptions
-                            )
-                        )
-                    )
+                    OptionsCategory(context.getString(R.string.grouplair_menu_chat), listOf(OptionsSubCategory(items = chatOptions))),
+                    OptionsCategory(context.getString(R.string.grouplair_menu_me), listOf(OptionsSubCategory(items = myOptions))),
+                    OptionsCategory(items = listOf(OptionsSubCategory(danger = true, items = dangerOptions))),
                 )
             }
 
@@ -593,145 +582,84 @@ class ConversationSettingsViewModel @AssistedInject constructor(
                             )
                     )
                 } else {
-                    val mainOptions = mutableListOf<OptionsItem>()
-                    val adminOptions = mutableListOf<OptionsItem>()
-                    val dangerOptions = mutableListOf<OptionsItem>()
+                    val groupAddress = conversation.address as Address.Group
+                    val groupId = groupAddress.accountId
+                    val gid = groupId.hexString
+                    val protectedGroup = configFactory.isGrouplairProtected(groupId)
+                    val ownIdGroup = configFactory.isGrouplairOwnId(groupId)
+                    fun open(intent: android.content.Intent) =
+                        context.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
 
-                    mainOptions.add(optionSearch)
-
-                    // for non admins, disappearing messages is in the non admin section
-                    if (!isAdmin) {
-                        mainOptions.add(optionDisappearingMessage(disappearingSubtitle))
-                    }
-
-                    mainOptions.addAll(
-                        listOf(
-                            if (pinned) optionUnpin else optionPin,
-                            optionNotifications(notificationIconRes, notificationSubtitle),
-                            optionGroupMembers,
-                            optionAttachments,
-                            optionAutoDownload(conversation),
-                        )
-                    )
-                    (conversation.address as? Address.Group)?.accountId?.hexString?.let { gid ->
-                        // Grouplair: adding people first, not hidden behind Manage Members
-                        if (org.thoughtcrime.securesms.grouplair.AddPeople.canAdd(conversation)) mainOptions.add(0, OptionsItem(
+                    fun item(item: GroupMenu.Item): OptionsItem = when (item) {
+                        GroupMenu.Item.ADD_PEOPLE -> OptionsItem(
                             name = context.getString(R.string.grouplair_add_people),
                             icon = R.drawable.ic_user_round_plus,
-                            onClick = {
-                                context.startActivity(org.thoughtcrime.securesms.grouplair.AddPeople
-                                    .intent(context, conversation.address, configFactory)
-                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-                            }
-                        ))
-                        if (grouplairModeration.cached(gid).isNotEmpty() ||
-                            (isAdmin && (configFactory.isGrouplairProtected(AccountId(gid)) || configFactory.isGrouplairOwnId(AccountId(gid))))) mainOptions.add(optionGrouplairModeration(gid))
-                        // Grouplair: DM policy (+ own profile) of a protected group
-                        if (configFactory.isGrouplairProtected(AccountId(gid)) || configFactory.isGrouplairOwnId(AccountId(gid))) mainOptions.add(OptionsItem(
-                            name = context.getString(R.string.grouplair_group_settings),
-                            subtitle = context.getString(R.string.grouplair_group_settings_desc),
-                            icon = R.drawable.session,
-                            onClick = {
-                                context.startActivity(org.thoughtcrime.securesms.grouplair.GrouplairGroupSettingsActivity
-                                    .intent(context, gid, isAdmin).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-                            }
-                        ))
-                        // Grouplair: the join code, also after the group was made (hidden ID groups: under Add people)
-                        if (isAdmin && configFactory.isGrouplairOwnId(AccountId(gid))) adminOptions.add(OptionsItem(
+                            onClick = { open(org.thoughtcrime.securesms.grouplair.AddPeople.intent(context, groupAddress, configFactory)) }
+                        )
+                        GroupMenu.Item.MEMBERS -> optionGroupMembers
+                        GroupMenu.Item.SEARCH -> optionSearch
+                        GroupMenu.Item.ATTACHMENTS -> optionAttachments
+                        GroupMenu.Item.DISAPPEARING -> optionDisappearingMessage(disappearingSubtitle)
+                        GroupMenu.Item.BOT -> optionGrouplairModeration(gid)
+                        GroupMenu.Item.NOTIFICATIONS -> optionNotifications(notificationIconRes, notificationSubtitle)
+                        GroupMenu.Item.PIN -> if (pinned) optionUnpin else optionPin
+                        GroupMenu.Item.DOWNLOAD -> optionAutoDownload(conversation)
+                        // DM policy, own profile and report of a protected group; hidden ID groups only have the DM policy
+                        GroupMenu.Item.DMS_PROFILE -> OptionsItem(
+                            name = context.getString(if (protectedGroup) R.string.grouplair_group_settings else R.string.grouplair_group_settings_dms),
+                            subtitle = context.getString(if (protectedGroup) R.string.grouplair_group_settings_desc else R.string.grouplair_group_settings_dms_desc),
+                            icon = R.drawable.ic_message_square,
+                            onClick = { open(org.thoughtcrime.securesms.grouplair.GrouplairGroupSettingsActivity.intent(context, gid, isAdmin)) }
+                        )
+                        GroupMenu.Item.MANAGE_MEMBERS -> optionManageMembers
+                        GroupMenu.Item.MANAGE_ADMINS -> optionManageAdmins
+                        // the join code, also after the group was made (hidden ID groups: under Add people)
+                        GroupMenu.Item.JOIN_CODE -> OptionsItem(
                             name = context.getString(R.string.grouplair_join_code),
                             subtitle = context.getString(R.string.grouplair_join_code_subtitle),
                             icon = R.drawable.ic_link,
-                            onClick = {
-                                context.startActivity(org.thoughtcrime.securesms.grouplair.ShareJoinCodeActivity
-                                    .intent(context, AccountId(gid)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-                            }
-                        ))
-                        // Grouplair: admins can publish the group on grouplair.com (adds the bot as admin if needed)
-                        if (isAdmin) adminOptions.add(OptionsItem(
+                            onClick = { open(org.thoughtcrime.securesms.grouplair.ShareJoinCodeActivity.intent(context, groupId)) }
+                        )
+                        // admins can publish the group on grouplair.com (adds the bot as admin if needed)
+                        GroupMenu.Item.PUBLISH -> OptionsItem(
                             name = context.getString(R.string.sucsession_publish_title),
                             icon = R.drawable.ic_globe,
-                            onClick = {
-                                context.startActivity(org.thoughtcrime.securesms.grouplair.CreateGrouplairGroupActivity
-                                    .publishExisting(context, gid, conversation.displayName())
-                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-                            }
-                        ))
+                            onClick = { open(org.thoughtcrime.securesms.grouplair.CreateGrouplairGroupActivity.publishExisting(context, gid, conversation.displayName())) }
+                        )
+                        GroupMenu.Item.CLEAR -> optionClearMessages
+                        GroupMenu.Item.LEAVE -> optionLeaveGroup
+                        GroupMenu.Item.DELETE -> optionDeleteGroup
                     }
 
-                    // apply different options depending on admin status
-                    if (isAdmin) {
-                        dangerOptions.addAll(
-                            listOf(
-                                optionClearMessages,
-                                optionLeaveGroup,
-                                optionDeleteGroup
-                            )
-                        )
-
-                        // admin options
-                        adminOptions.addAll(
-                            listOf(
-                                optionManageMembers,
-                                optionManageAdmins,
-                                optionDisappearingMessage(disappearingSubtitle)
-                            )
-                        )
-
-                        // the returned options for group admins
-                        listOf(
-                            OptionsCategory(
-                                items = listOf(
-                                    OptionsSubCategory(items = mainOptions),
-                                )
-                            ),
-                            OptionsCategory(
-                                name = context.getString(R.string.adminSettings),
-                                items = listOf(
-                                    OptionsSubCategory(items = adminOptions),
-                                    OptionsSubCategory(
-                                        danger = true,
-                                        items = dangerOptions
-                                    )
-                                )
-                            )
-                        )
-                    } else {
-                        dangerOptions.addAll(
-                            listOf(
-                                optionClearMessages,
-                                optionLeaveGroup
-                            )
-                        )
-
-                        // the returned options for group non-admins
-                        listOf(
-                            OptionsCategory(
-                                items = listOf(
-                                    OptionsSubCategory(items = mainOptions),
-                                    OptionsSubCategory(
-                                        danger = true,
-                                        items = dangerOptions
-                                    )
-                                )
-                            )
+                    GroupMenu.sections(
+                        isAdmin = isAdmin,
+                        canAdd = org.thoughtcrime.securesms.grouplair.AddPeople.canAdd(conversation),
+                        bot = grouplairModeration.cached(gid).isNotEmpty() || (isAdmin && (protectedGroup || ownIdGroup)),
+                        dms = protectedGroup || ownIdGroup,
+                        joinCode = isAdmin && ownIdGroup,
+                    ).map { (section, items) ->
+                        OptionsCategory(
+                            name = when (section) {
+                                GroupMenu.Section.GROUP -> context.getString(R.string.grouplair_menu_group)
+                                GroupMenu.Section.ME -> context.getString(R.string.grouplair_menu_me)
+                                GroupMenu.Section.ADMIN -> context.getString(R.string.grouplair_menu_admin)
+                                GroupMenu.Section.DANGER -> null
+                            },
+                            items = listOf(OptionsSubCategory(danger = section == GroupMenu.Section.DANGER, items = items.map(::item)))
                         )
                     }
                 }
             }
 
             conversation.isCommunityRecipient -> {
-                val mainOptions = mutableListOf<OptionsItem>()
                 val dangerOptions = mutableListOf<OptionsItem>()
 
-                mainOptions.addAll(listOf(
-                    optionCopyCommunityURL,
-                    optionSearch,
-                    if(pinned) optionUnpin else optionPin,
+                val chatOptions = listOf(optionInviteMembers, optionSearch, optionAttachments, optionCopyCommunityURL)
+                val myOptions = listOf(
                     optionNotifications(notificationIconRes, notificationSubtitle),
-                    optionInviteMembers,
-                    optionAttachments,
+                    if (pinned) optionUnpin else optionPin,
                     optionAutoDownload(conversation),
-                ))
+                )
 
                 dangerOptions.addAll(listOf(
                     optionClearMessages,
@@ -739,15 +667,9 @@ class ConversationSettingsViewModel @AssistedInject constructor(
                 ))
 
                 listOf(
-                    OptionsCategory(
-                        items = listOf(
-                            OptionsSubCategory(items = mainOptions),
-                            OptionsSubCategory(
-                                danger = true,
-                                items = dangerOptions
-                            )
-                        )
-                    )
+                    OptionsCategory(context.getString(R.string.grouplair_menu_community), listOf(OptionsSubCategory(items = chatOptions))),
+                    OptionsCategory(context.getString(R.string.grouplair_menu_me), listOf(OptionsSubCategory(items = myOptions))),
+                    OptionsCategory(items = listOf(OptionsSubCategory(danger = true, items = dangerOptions))),
                 )
             }
 

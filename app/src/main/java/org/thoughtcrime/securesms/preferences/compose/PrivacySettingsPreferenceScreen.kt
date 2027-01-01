@@ -22,21 +22,31 @@ import org.session.libsession.utilities.Phrase
 import network.loki.messenger.BuildConfig
 import network.loki.messenger.R
 import org.session.libsession.utilities.NonTranslatableStringConstants.SESSION_FOUNDATION
+import org.session.libsession.network.model.PathStatus
+import org.thoughtcrime.securesms.home.PathActivity
 import org.thoughtcrime.securesms.permissions.Permissions
+import org.thoughtcrime.securesms.preferences.BlockedContactsActivity
 import org.thoughtcrime.securesms.preferences.NotificationSettingsActivity
 import org.thoughtcrime.securesms.preferences.compose.PrivacySettingsPreferenceViewModel.Commands.*
 import org.thoughtcrime.securesms.preferences.compose.PrivacySettingsPreferenceViewModel.PrivacySettingsPreferenceEvent.*
 import org.thoughtcrime.securesms.service.KeyCachingService
 import org.thoughtcrime.securesms.ui.dialog.AlertDialog
+import org.thoughtcrime.securesms.preferences.appearance.AppDisguiseSettingsActivity
+import org.thoughtcrime.securesms.ui.ActionRowItem
 import org.thoughtcrime.securesms.ui.CategoryCell
+import org.thoughtcrime.securesms.ui.Divider
+import org.thoughtcrime.securesms.ui.IconActionRowItem
+import org.thoughtcrime.securesms.ui.PathDot
 import org.thoughtcrime.securesms.ui.dialog.DialogButtonData
 import org.thoughtcrime.securesms.ui.GetString
 import org.thoughtcrime.securesms.ui.SwitchActionRowItem
 import org.thoughtcrime.securesms.ui.components.TypingIndicator
 import org.thoughtcrime.securesms.ui.components.annotatedStringResource
 import org.thoughtcrime.securesms.ui.findActivity
+import org.thoughtcrime.securesms.ui.theme.LocalColors
 import org.thoughtcrime.securesms.ui.theme.LocalDimensions
 import org.thoughtcrime.securesms.ui.theme.LocalType
+import org.thoughtcrime.securesms.ui.theme.primaryGreen
 import org.thoughtcrime.securesms.util.IntentUtils
 
 @Composable
@@ -119,45 +129,13 @@ fun PrivacySettingsPreference(
 
     BasePreferenceScreens(
         onBack = { onBackPressed() },
-        title = GetString(R.string.sessionPrivacy).string(),
+        title = stringResource(R.string.grouplair_settings_privacy),
         listState = listState
     ) {
+        // The order of these blocks is also in PrivacyOrder (links that scroll to one setting)
         item {
-            CategoryCell(
-                modifier = Modifier,
-                title = GetString(R.string.callsVoiceAndVideoBeta).string()
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    SwitchActionRowItem(
-                        title = annotatedStringResource(R.string.callsVoiceAndVideo),
-                        subtitle = annotatedStringResource(R.string.callsVoiceAndVideoToggleDescription),
-                        subtitleStyle = LocalType.current.large,
-                        checked = uiState.callNotificationsEnabled,
-                        qaTag = R.string.qa_preferences_voice_calls,
-                        switchQaTag = R.string.qa_preferences_voice_calls_toggle,
-                        onCheckedChange = { isChecked ->
-                            if (isChecked) {
-                                sendCommand(ShowCallsWarningDialog)
-                            } else {
-                                sendCommand(ToggleCallsNotification(false))
-                            }
-                        }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(LocalDimensions.current.smallSpacing))
-        }
-        item {
-            CategoryCell(
-                modifier = Modifier,
-                title = GetString(R.string.screenSecurity).string()
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
+            CategoryCell(title = stringResource(R.string.grouplair_privacy_security)) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     SwitchActionRowItem(
                         title = annotatedStringResource(R.string.lockApp),
                         subtitle = annotatedStringResource(
@@ -171,93 +149,46 @@ fun PrivacySettingsPreference(
                         switchQaTag = R.string.qa_preferences_lock_app_toggle,
                         onCheckedChange = { isEnabled -> sendCommand(ToggleLockApp(isEnabled)) }
                     )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(LocalDimensions.current.smallSpacing))
-        }
-
-        item {
-            CategoryCell(
-                modifier = Modifier,
-                title = stringResource(R.string.appIcon)
-            ) {
-                // Grouplair: was in Appearance, which is gone (one theme)
-                org.thoughtcrime.securesms.ui.ItemButton(
-                    annotatedStringResource(R.string.appIconAndNameChange), R.drawable.ic_paintbrush_vertical, Modifier
-                ) {
-                    context.startActivity(android.content.Intent(context,
-                        org.thoughtcrime.securesms.preferences.appearance.AppDisguiseSettingsActivity::class.java))
-                }
-            }
-
-            Spacer(modifier = Modifier.height(LocalDimensions.current.smallSpacing))
-        }
-
-        item {
-            CategoryCell(
-                modifier = Modifier,
-                title = GetString(R.string.sessionMessageRequests).string()
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    SwitchActionRowItem(
-                        title = annotatedStringResource(R.string.messageRequestsCommunities),
-                        subtitle = annotatedStringResource(R.string.messageRequestsCommunitiesDescription),
-                        subtitleStyle = LocalType.current.large,
-                        checked = uiState.allowCommunityMessageRequests,
-                        qaTag = R.string.qa_preferences_message_requests,
-                        switchQaTag = R.string.qa_preferences_message_requests_toggle,
-                        onCheckedChange = { sendCommand(ToggleCommunityRequests) }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(LocalDimensions.current.smallSpacing))
-        }
-
-        item {
-            CategoryCell(
-                modifier = Modifier,
-                title = GetString(R.string.readReceipts).string()
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    SwitchActionRowItem(
-                        title = annotatedStringResource(R.string.readReceipts),
-                        subtitle = annotatedStringResource(R.string.readReceiptsDescription),
-                        subtitleStyle = LocalType.current.large,
-                        checked = uiState.readReceiptsEnabled,
-                        qaTag = R.string.qa_preferences_read_receipt,
-                        switchQaTag = R.string.qa_preferences_read_receipt_toggle,
-                        onCheckedChange = { isEnabled -> sendCommand(ToggleReadReceipts(isEnabled)) }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(LocalDimensions.current.smallSpacing))
-        }
-
-        // Grouplair: "media saved" notices, two-way like read receipts
-        item {
-            CategoryCell(
-                modifier = Modifier,
-                title = stringResource(R.string.grouplair_media_saved_notices)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    SwitchActionRowItem(
-                        title = annotatedStringResource(R.string.grouplair_media_saved_notices),
-                        subtitle = annotatedStringResource(R.string.grouplair_media_saved_notices_desc),
-                        subtitleStyle = LocalType.current.large,
-                        checked = uiState.mediaSavedNotices,
+                    Divider()
+                    IconActionRowItem(
+                        title = annotatedStringResource(R.string.appIconAndNameChange),
+                        icon = R.drawable.ic_chevron_right,
+                        iconSize = LocalDimensions.current.iconSmall,
                         qaTag = R.string.qa_sucsession_generic,
-                        switchQaTag = R.string.qa_sucsession_generic_toggle,
+                        onClick = { context.startActivity(Intent(context, AppDisguiseSettingsActivity::class.java)) }
+                    )
+                    Divider()
+                    SwitchActionRowItem(
+                        title = annotatedStringResource(R.string.incognitoKeyboard),
+                        subtitle = annotatedStringResource(R.string.incognitoKeyboardDescription),
+                        subtitleStyle = LocalType.current.large,
+                        checked = uiState.incognitoKeyboardEnabled,
+                        qaTag = R.string.qa_preferences_incognito_keyboard,
+                        switchQaTag = R.string.qa_preferences_incognito_keyboard_toggle,
                         onCheckedChange = { isEnabled ->
-                            sendCommand(PrivacySettingsPreferenceViewModel.Commands.ToggleMediaSavedNotices(isEnabled))
+                            sendCommand(
+                                ToggleIncognitoKeyboard(
+                                    isEnabled
+                                )
+                            )
+                        }
+                    )
+                    Divider()
+                    ActionRowItem(
+                        title = annotatedStringResource(R.string.onionRoutingPath),
+                        subtitle = annotatedStringResource(R.string.grouplair_path_desc),
+                        subtitleStyle = LocalType.current.large,
+                        qaTag = R.string.qa_settings_item_path,
+                        onClick = { context.startActivity(Intent(context, PathActivity::class.java)) },
+                        endContent = {
+                            PathDot(
+                                dotSize = LocalDimensions.current.iconSmall,
+                                color = when (uiState.pathStatus) {
+                                    PathStatus.BUILDING -> LocalColors.current.warning
+                                    PathStatus.ERROR -> LocalColors.current.danger
+                                    else -> primaryGreen
+                                }
+                            )
                         }
                     )
                 }
@@ -267,13 +198,18 @@ fun PrivacySettingsPreference(
         }
 
         item {
-            CategoryCell(
-                modifier = Modifier,
-                title = GetString(R.string.typingIndicators).string()
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
+            CategoryCell(title = stringResource(R.string.grouplair_privacy_others)) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    SwitchActionRowItem(
+                        title = annotatedStringResource(R.string.readReceipts),
+                        subtitle = annotatedStringResource(R.string.readReceiptsDescription),
+                        subtitleStyle = LocalType.current.large,
+                        checked = uiState.readReceiptsEnabled,
+                        qaTag = R.string.qa_preferences_read_receipt,
+                        switchQaTag = R.string.qa_preferences_read_receipt_toggle,
+                        onCheckedChange = { isEnabled -> sendCommand(ToggleReadReceipts(isEnabled)) }
+                    )
+                    Divider()
                     SwitchActionRowItem(
                         title = annotatedStringResource(R.string.typingIndicators),
                         subtitle = annotatedStringResource(R.string.typingIndicatorsDescription),
@@ -292,20 +228,19 @@ fun PrivacySettingsPreference(
                             )
                         }
                     )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(LocalDimensions.current.smallSpacing))
-        }
-
-        item {
-            CategoryCell(
-                modifier = Modifier,
-                title = GetString(R.string.linkPreviews).string()
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
+                    Divider()
+                    SwitchActionRowItem(
+                        title = annotatedStringResource(R.string.grouplair_media_saved_notices),
+                        subtitle = annotatedStringResource(R.string.grouplair_media_saved_notices_desc),
+                        subtitleStyle = LocalType.current.large,
+                        checked = uiState.mediaSavedNotices,
+                        qaTag = R.string.qa_sucsession_generic,
+                        switchQaTag = R.string.qa_sucsession_generic_toggle,
+                        onCheckedChange = { isEnabled ->
+                            sendCommand(PrivacySettingsPreferenceViewModel.Commands.ToggleMediaSavedNotices(isEnabled))
+                        }
+                    )
+                    Divider()
                     SwitchActionRowItem(
                         title = annotatedStringResource(R.string.linkPreviewsSend),
                         subtitle = annotatedStringResource(R.string.linkPreviewsDescription),
@@ -322,30 +257,37 @@ fun PrivacySettingsPreference(
         }
 
         item {
-            CategoryCell(
-                modifier = Modifier,
-                title = GetString(R.string.incognitoKeyboard).string()
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
+            CategoryCell(title = stringResource(R.string.grouplair_privacy_contact)) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     SwitchActionRowItem(
-                        title = annotatedStringResource(R.string.incognitoKeyboard),
-                        subtitle = annotatedStringResource(R.string.incognitoKeyboardDescription),
+                        title = annotatedStringResource(R.string.callsVoiceAndVideo),
+                        subtitle = annotatedStringResource(R.string.callsVoiceAndVideoToggleDescription),
                         subtitleStyle = LocalType.current.large,
-                        checked = uiState.incognitoKeyboardEnabled,
-                        qaTag = R.string.qa_preferences_incognito_keyboard,
-                        switchQaTag = R.string.qa_preferences_incognito_keyboard_toggle,
-                        onCheckedChange = { isEnabled ->
-                            sendCommand(
-                                ToggleIncognitoKeyboard(
-                                    isEnabled
-                                )
-                            )
+                        checked = uiState.callNotificationsEnabled,
+                        qaTag = R.string.qa_preferences_voice_calls,
+                        switchQaTag = R.string.qa_preferences_voice_calls_toggle,
+                        onCheckedChange = { isChecked ->
+                            if (isChecked) {
+                                sendCommand(ShowCallsWarningDialog)
+                            } else {
+                                sendCommand(ToggleCallsNotification(false))
+                            }
                         }
+                    )
+                    Divider()
+                    IconActionRowItem(
+                        title = annotatedStringResource(R.string.conversationsBlockedContacts),
+                        subtitle = annotatedStringResource(R.string.blockedContactsManageDescription),
+                        subtitleStyle = LocalType.current.large,
+                        icon = R.drawable.ic_chevron_right,
+                        iconSize = LocalDimensions.current.iconSmall,
+                        qaTag = R.string.qa_preferences_option_blocked_contacts,
+                        onClick = { context.startActivity(Intent(context, BlockedContactsActivity::class.java)) }
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(LocalDimensions.current.smallSpacing))
         }
     }
 

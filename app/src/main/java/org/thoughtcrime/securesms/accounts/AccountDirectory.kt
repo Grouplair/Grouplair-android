@@ -29,8 +29,6 @@ class AccountDirectory(private val dataDir: File) {
         }
     }
 
-    fun freeSlot(): String? = AccountSlots.SLOTS.firstOrNull { !AccountSlots.slotDir(dataDir, it).exists() }
-
     /**
      * "Add account" was cancelled before the new account was set up: the slot to go back to — the account we came
      * from ([returnTo]) or else the first set-up one. Null when the active account IS set up (nothing to cancel).

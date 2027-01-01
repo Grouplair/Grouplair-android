@@ -49,6 +49,14 @@ class VipLooksTest {
         assertNull(v.lookOf(alice))
     }
 
+    @Test fun `expired passes are not kept`() = runTest {
+        val v = looks(this)
+        v.onVisibleMessage(alice, false, payload(alice), 1)
+        now += 8 * day
+        v.onVisibleMessage(bob, false, payload(bob), 2)
+        assertEquals(setOf(bob), looks(this).state.value.others.keys)
+    }
+
     @Test fun `copied, expired, far-future and broken passes are refused`() = runTest {
         val v = looks(this)
         v.onVisibleMessage(bob, false, payload(alice), 1)

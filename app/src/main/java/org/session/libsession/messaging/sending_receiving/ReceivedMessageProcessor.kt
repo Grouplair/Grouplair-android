@@ -253,6 +253,8 @@ class ReceivedMessageProcessor @Inject constructor(
             communityServerPubKeyHex = communityServerPubKeyHex,
         )
 
+        if (org.thoughtcrime.securesms.grouplair.GroupDms.isForGroupIdentity(parseResult.message)) return
+
         val threadAddress = parseResult.message.senderOrSync.toAddress() as Address.Conversable
 
         withThreadLock(threadAddress) {
@@ -458,10 +460,7 @@ class ReceivedMessageProcessor @Inject constructor(
 
         // First we need to determine the validity of the UnsendRequest
         // It is valid if:
-        val requestIsValid =
-            message.sender == message.author || //  the sender is the author of the message
-                    message.author == userPublicKey || //  the sender is the current user
-                    isLegacyGroupAdmin // sender is an admin of legacy group
+        val requestIsValid = isUnsendAllowed(message.sender, message.author, userPublicKey, isLegacyGroupAdmin)
 
         if (!requestIsValid) {
             return null
@@ -641,6 +640,11 @@ class ReceivedMessageProcessor @Inject constructor(
     }
 
     companion object {
+        internal fun isUnsendAllowed(sender: String?, author: String?, self: String?, isLegacyGroupAdmin: Boolean): Boolean =
+            sender != null && (sender == author || //  the sender is the author of the message
+                    sender == self || //  the sender is the current user (another device of ours)
+                    isLegacyGroupAdmin) // sender is an admin of legacy group
+
         private const val TAG = "ReceivedMessageProcessor"
 
         private const val DEBUG_MESSAGE_PROCESSING = true

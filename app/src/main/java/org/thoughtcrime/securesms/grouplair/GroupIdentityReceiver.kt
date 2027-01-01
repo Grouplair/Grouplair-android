@@ -28,15 +28,17 @@ class GroupIdentityReceiver @Inject constructor(
 ) {
     class Raw(val data: ByteArray, val hash: String?, val timestampMs: Long, val expiryMs: Long?)
 
-    fun process(groupId: AccountId, messages: List<Raw>) {
-        if (messages.isEmpty()) return
-        val accountSecret = storage.getUserED25519KeyPair()?.secretKey?.data ?: return
+    /** Returns the messages that must be offered again later, because the DM policy is not known yet. */
+    fun process(groupId: AccountId, messages: List<Raw>): List<Raw> {
+        if (messages.isEmpty()) return emptyList()
+        val accountSecret = storage.getUserED25519KeyPair()?.secretKey?.data ?: return messages
+        val later = mutableListOf<Raw>()
         val kp = GroupIdentity.derive(accountSecret, groupId)
         val identity = GroupIdentity.accountId(kp)
         val namespace = Namespace.DEFAULT()
         processor.startProcessing("GrouplairIdentity") { ctx ->
             for (message in messages) {
-                // Already handled (the identity swarm is fetched in full every poll): skip before decrypting
+                // Already handled (the identity swarm is fetched in full after a restart): skip before decrypting
                 if (message.hash != null && receivedMessageHashDatabase.isDuplicate(identity.hexString, namespace, message.hash)) continue
                 try {
                     val result = messageParser.parse1o1Message(
@@ -51,10 +53,13 @@ class GroupIdentityReceiver @Inject constructor(
                     val decision = inbox.admit(groupId, result.message.sender.orEmpty(), text)
                     Log.d("GroupIdentityReceiver", "${result.message.javaClass.simpleName} from ${result.message.sender.orEmpty().take(8)} " +
                         "in ${groupId.hexString.take(8)}: $decision")
-                    // LATER (DM policy not known yet): leave it unseen, it is fetched again on the next poll
+                    // LATER (DM policy not known yet): leave it unseen, the next poll offers it again
                     if (decision == GroupIdentityInbox.Decision.LATER) {
                         // The parser remembered its timestamp for de-duplication; forget it, or the retry is "Duplicate"
-                        result.message.sentTimestamp?.let { storage.removeReceivedMessageTimestamps(setOf(it)) }
+                        result.message.sentTimestamp?.let {
+                            storage.removeReceivedMessageTimestamps(setOf(MessageParser.duplicateKey(result.message.sender.orEmpty(), it, result.message.isSenderSelf)))
+                        }
+                        later += message
                         continue
                     }
                     if (message.hash != null && receivedMessageHashDatabase.checkOrUpdateDuplicateState(
@@ -72,5 +77,6 @@ class GroupIdentityReceiver @Inject constructor(
                 }
             }
         }
+        return later
     }
 }

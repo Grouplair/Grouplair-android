@@ -34,6 +34,7 @@ import org.thoughtcrime.securesms.api.server.execute
 import org.thoughtcrime.securesms.grouplair.GrouplairProtocol
 import org.thoughtcrime.securesms.grouplair.GrouplairSearchPaths
 import org.thoughtcrime.securesms.grouplair.SendIdentity
+import org.thoughtcrime.securesms.grouplair.firstToFinish
 import java.security.SecureRandom
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -111,14 +112,18 @@ class OnionBotAdminClient @Inject constructor(
         try {
             val group = groupId?.takeUnless { asAccount }?.let(::AccountId)?.takeIf { configFactory.isGrouplairProtected(it) }
             val me = identities.resolve(Destination.Contact(GrouplairProtocol.BOT_ID), group)
-            val nonce = Hex.toStringCondensed(ByteArray(16).also(random::nextBytes))
-            val body = BotRequestSigner.body(op, groupId, params, me.senderId, me.edSecret, clock.currentTimeMillis(), nonce) { msg, key ->
-                ED25519.sign(ed25519PrivateKey = key, message = msg)
-            }
             // The network layer keeps trying for minutes without a connection; nobody waits that long for a switch
+            val started = System.nanoTime()
             withTimeoutOrNull(TIMEOUT_MS) {
-                executor.execute(ServerApiRequest(GrouplairSearchPaths.BASE_URL, GrouplairSearchPaths.X25519_PUBKEY, apiFactory.create(body)))
-            } ?: OFFLINE_ANSWER
+                // Reading may be asked again over another path when a node on the way doesn't answer; a change goes out once
+                firstToFinish(attempts = if (op in READ_OPS) 6 else 1, everyMs = ASK_AGAIN_MS, retryFailures = op in READ_OPS) {
+                    val nonce = Hex.toStringCondensed(ByteArray(16).also(random::nextBytes))
+                    val body = BotRequestSigner.body(op, groupId, params, me.senderId, me.edSecret, clock.currentTimeMillis(), nonce) { msg, key ->
+                        ED25519.sign(ed25519PrivateKey = key, message = msg)
+                    }
+                    executor.execute(ServerApiRequest(GrouplairSearchPaths.BASE_URL, GrouplairSearchPaths.X25519_PUBKEY, apiFactory.create(body)))
+                }
+            }.also { Log.i("BotTiming", "$op ${if (it == null) "no answer" else "answered"} in ${(System.nanoTime() - started) / 1_000_000} ms") } ?: OFFLINE_ANSWER
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Log.w("BotAdminClient", "$op failed", e)
@@ -129,6 +134,9 @@ class OnionBotAdminClient @Inject constructor(
     private companion object {
         /** Answers take 0.3 to 2 seconds; removing someone can take the bot a while longer. */
         const val TIMEOUT_MS = 30_000L
+        const val ASK_AGAIN_MS = 4_000L
+        /** READ in serverson src/app-api.js: asking twice changes nothing. */
+        val READ_OPS = setOf("groups", "group", "members", "inbox", "schedules", "history", "log", "stats", "words", "bans")
         val random = SecureRandom()
         val OFFLINE_ANSWER = JsonObject(mapOf("status" to JsonPrimitive(BotStatus.OFFLINE)))
     }

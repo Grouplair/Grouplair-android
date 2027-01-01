@@ -79,6 +79,7 @@ class Poller @Inject constructor(
 
     private var vaultPoll: kotlinx.coroutines.Job? = null
     private var identitiesPoll: kotlinx.coroutines.Job? = null
+    private val identityMailbox = org.thoughtcrime.securesms.grouplair.IdentityMailbox<org.thoughtcrime.securesms.grouplair.GroupIdentityReceiver.Raw> { it.hash }
     private val patience = org.thoughtcrime.securesms.grouplair.PollPatience()
 
     override suspend fun doPollOnce(isFirstPollSinceAppStarted: Boolean) {
@@ -138,6 +139,7 @@ class Poller @Inject constructor(
                         serverTimestampMs = message.timestamp.toEpochMilli(),
                         serverExpiryMs = message.expirationMs,
                     )
+                    if (org.thoughtcrime.securesms.grouplair.GroupDms.isForGroupIdentity(result.message)) continue
 
                     processor.processSwarmMessage(
                         threadAddress = result.message.senderOrSync.toAddress() as Address.Conversable,
@@ -363,16 +365,20 @@ class Poller @Inject constructor(
             ed25519PrivateKey = kp.secretKey.data,
         )
         val namespace = Namespace.DEFAULT()
-        // No per-snode cursor here: the swarm only holds DMs/bot replies (few), dedup is by hash
+        val snode = swarmSnodeSelector.selectSnode(identity.hexString)
+        // The epoch changes when all positions are reset: then this one starts at the beginning too
+        val node = snode to lokiApiDatabase.lastMessageHashEpoch()
         val messages = swarmApiExecutor.execute(
             SwarmApiRequest(
                 swarmPubKeyHex = identity.hexString,
-                api = retrieveMessageFactory.create(namespace = namespace, auth = auth, lastHash = null, maxSize = null),
+                api = retrieveMessageFactory.create(namespace = namespace, auth = auth,
+                    lastHash = identityMailbox.lastHash(identity.hexString, node), maxSize = null),
+                swarmNodeOverride = snode,
             )
         ).messages
-        grouplairReceiver.process(groupId, messages.map {
+        identityMailbox.handle(identity.hexString, node, messages.map {
             org.thoughtcrime.securesms.grouplair.GroupIdentityReceiver.Raw(it.data, it.hash, it.timestamp.toEpochMilli(), it.expirationMs)
-        })
+        }) { grouplairReceiver.process(groupId, it) }
     }
 
     /** Fetch (and keep alive) the vault's UserGroups config messages; merge only ones we haven't seen. */

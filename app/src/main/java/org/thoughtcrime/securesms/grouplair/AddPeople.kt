@@ -21,8 +21,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import network.loki.messenger.R
+import network.loki.messenger.libsession_util.util.GroupMember
 import org.session.libsession.database.StorageProtocol
+import org.session.libsession.messaging.groups.GroupManagerV2
 import org.session.libsession.utilities.Address
 import org.session.libsession.utilities.ConfigFactoryProtocol
 import org.session.libsession.utilities.recipients.Recipient
@@ -75,23 +78,35 @@ class ShareJoinCodeActivity : FullComposeScreenLockActivity() {
     @Inject lateinit var channel: GrouplairBotChannel
     @Inject lateinit var storage: StorageProtocol
     @Inject lateinit var configFactory: ConfigFactoryProtocol
+    @Inject lateinit var groupManager: GroupManagerV2
 
     private val groupId: AccountId get() = AccountId(intent.getStringExtra(EXTRA_GROUP).orEmpty())
 
     /** Registering again is harmless and returns the existing code. */
     private suspend fun fetchCode(): String? = try {
-        if (!configFactory.isGrouplairProtected(groupId)) {
-            channel.oregister(groupId.hexString)?.takeIf { it.status == "ok" }?.joinCode?.ifBlank { null }
-        } else {
-        val keys = requireNotNull(storage.getUserED25519KeyPair())
-        val proof = GroupIdentity.proof(keys.secretKey.data, groupId, requireNotNull(storage.getUserPublicKey()))
-        channel.gregister(groupId.hexString, proof)?.takeIf { it.status == "ok" }?.joinCode?.ifBlank { null }
-        }
+        val reply = if (promoteBotAgain()) withTimeoutOrNull(PROMOTED_WAIT_MS) { askUntilAdmin(5_000, retryDenied = true, ::register) } else register()
+        reply?.takeIf { it.status == "ok" }?.joinCode?.ifBlank { null }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
         Log.w("AddPeople", "Unable to fetch the join code", e)
         null
+    }
+
+    private suspend fun register(): GrouplairProtocol.Reply? {
+        if (!configFactory.isGrouplairProtected(groupId)) return channel.oregister(groupId.hexString)
+        val keys = requireNotNull(storage.getUserED25519KeyPair())
+        return channel.gregister(groupId.hexString, GroupIdentity.proof(keys.secretKey.data, groupId, requireNotNull(storage.getUserPublicKey())))
+    }
+
+    /** The connection was lost while the group was made: the bot is no admin yet, and without that there is no code. */
+    private suspend fun promoteBotAgain(): Boolean {
+        val bot = AccountId(GrouplairProtocol.BOT_ID)
+        val failed = configFactory.withGroupConfigs(groupId) { c ->
+            c.groupMembers.get(bot.hexString)?.let { c.groupMembers.status(it) } == GroupMember.Status.PROMOTION_FAILED
+        }
+        if (failed) groupManager.promoteMember(groupId, listOf(bot), isRepromote = true)
+        return failed
     }
 
     @Composable
@@ -144,6 +159,7 @@ class ShareJoinCodeActivity : FullComposeScreenLockActivity() {
 
     companion object {
         private const val EXTRA_GROUP = "group"
+        private const val PROMOTED_WAIT_MS = 60_000L
         fun intent(context: Context, groupId: AccountId): Intent =
             Intent(context, ShareJoinCodeActivity::class.java).putExtra(EXTRA_GROUP, groupId.hexString)
     }

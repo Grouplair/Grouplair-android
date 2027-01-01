@@ -466,9 +466,19 @@ open class PathManager @Inject constructor(
      * - Third strike means drop path immediately.
      * - Dropping a path strikes each node in the path (which can cascade into node drops).
      */
-    suspend fun handleBadPath(path: Path) {
+    suspend fun handleBadPath(path: Path) = strikePath(path, 1)
+
+    /**
+     * Grouplair: nothing at all came back over this path for a while (see PathHealth). Three strikes would take minutes in which
+     * half of all requests hang, so it goes at once. Without a network every path is silent; then they are not to blame.
+     */
+    suspend fun handleHangingPath(path: Path) {
+        if (networkConnectivity.networkAvailable.value) strikePath(path, STRIKE_THRESHOLD)
+    }
+
+    private suspend fun strikePath(path: Path, strikes: Int) {
         buildMutex.withLock {
-            val newPathStrike = storage.increaseOnionRequestPathStrike(path, 1)
+            val newPathStrike = storage.increaseOnionRequestPathStrike(path, strikes)
 
             if (newPathStrike == null) {
                 Log.w("Onion Request", "Attempted to strike path not in storage, ignoring")

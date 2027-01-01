@@ -93,7 +93,8 @@ class InviteQueue(
     companion object {
         const val AT_ONCE = 20
         const val CHECKPOINT_SIZE = 100
-        private const val SEND_TIMEOUT_MS = 60_000L
+        /** Every send already moves on to another node after 5, 10 and 15 s (firstToFinish). */
+        private const val SEND_TIMEOUT_MS = 30_000L
         private val RETRY_WAITS_MS = longArrayOf(5_000, 20_000)
         private val SHARED_SLOTS = Semaphore(AT_ONCE)
 

@@ -51,6 +51,7 @@ class ClearDataUtils @Inject constructor(
 
             // clear all prefs
             prefs.clearAll()
+            org.thoughtcrime.securesms.accounts.AppLock.of(application).forgetIfOnlyAccount()
 
             application.getSharedPreferences(ApplicationContext.PREFERENCES_NAME, 0).edit(commit = true) { clear() }
             application.cacheDir.deleteRecursively()

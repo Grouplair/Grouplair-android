@@ -28,7 +28,7 @@
     <string name="sucsession_by_conversation">By conversation</string>
     <string name="sucsession_no_media">No downloaded media.</string>
     <string name="sucsession_items">%1$d items</string>
-    <string name="sucsession_auto_download_requests">Also from message requests</string>
+    <string name="sucsession_auto_download_requests">Download media from requests</string>
     <string name="sucsession_auto_download_requests_desc">Download media from people you have not accepted yet. Only turn on if you trust who messages you.</string>
     <string name="sucsession_requests_category">Message requests</string>
     <string name="sucsession_auto_accept">Accept requests automatically</string>
@@ -63,10 +63,6 @@
     <string name="sucsession_mod_mute">Mute this member</string>
     <string name="sucsession_mod_kick">Remove from group</string>
     <string name="sucsession_mod_ban">Ban</string>
-    <string name="sucsession_mod_mute_group">Only admins can send</string>
-    <string name="sucsession_mod_unmute_group">Everyone can send</string>
-    <string name="sucsession_mod_sleep">Sleep mode on</string>
-    <string name="sucsession_mod_wake">Sleep mode off</string>
     <string name="sucsession_mod_confirm">Are you sure? This can\'t be undone from the app.</string>
     <string name="sucsession_mod_done">Done.</string>
     <string name="sucsession_mod_denied">You\'re not allowed to do that in this group.</string>
@@ -162,6 +158,7 @@
     <string name="grouplair_account_switch_to">Switch account</string>
     <string name="grouplair_account_switch_hint">Tap an account to switch to it. Each account has its own chats and settings.</string>
     <string name="grouplair_account_switch">Switch</string>
+    <string name="grouplair_account_remove_failed">Could not remove the account, try again.</string>
     <string name="grouplair_account_remove_hint">Long-press an account to remove it.</string>
     <string name="sucsession_account_full">You can have at most 5 accounts.</string>
     <!-- Create group: details, bot or no bot, options or people (2026-12-28) -->
@@ -172,6 +169,7 @@
     <string name="grouplair_progress_bot_added">Bot added as admin</string>
     <string name="grouplair_progress_publishing">Putting it in the group list</string>
     <string name="grouplair_progress_wait">This can take a minute.</string>
+    <string name="grouplair_create_no_code">Your group is there, but the bot didn\'t finish setting it up, so there is no join code yet. Don\'t create the group again: open it and try again from the group settings.</string>
     <string name="grouplair_done_title">Your group is ready</string>
     <string name="grouplair_done_listed">Anyone can find it in the group list now.</string>
     <string name="grouplair_visibility_question">Who can find it?</string>
@@ -208,8 +206,8 @@
     <string name="grouplair_dm_vips_only">Only verified VIPs can send DMs in this group.</string>
     <string name="grouplair_dm_not_member">This person is no longer in the group.</string>
     <string name="grouplair_dm_unknown">Couldn\'t check the DM settings of this group. Try again in a moment.</string>
-    <string name="grouplair_group_settings">Grouplair settings</string>
-    <string name="grouplair_group_settings_desc">DMs and your profile in this group</string>
+    <string name="grouplair_group_settings">DMs &amp; my profile</string>
+    <string name="grouplair_group_settings_desc">Direct messages, your profile here, report this group</string>
     <string name="grouplair_dm_policy_title">DMs in this group</string>
     <string name="grouplair_dm_policy_off">Off</string>
     <string name="grouplair_dm_policy_vips">VIPs only</string>
@@ -292,7 +290,7 @@
     <string name="grouplair_waiting_wifi">Waiting for Wi-Fi, tap to download</string>
     <string name="grouplair_waiting_space">Phone almost full, tap to download</string>
     <string name="grouplair_ask_network">Download media on mobile data?</string>
-    <string name="grouplair_ask_network_desc">Photos and videos in your groups are waiting for Wi-Fi. Choose when they download by themselves. You can change this later in Settings, Conversations.</string>
+    <string name="grouplair_ask_network_desc">Photos and videos in your groups are waiting for Wi-Fi. Choose when they download by themselves. You can change this later in Settings, Media &amp; storage.</string>
     <string name="grouplair_report_problem">Report a bug</string>
     <string name="grouplair_report_problem_hint">What went wrong, and in which screen?</string>
     <string name="grouplair_report_problem_hint_crash">What were you doing when the app closed? (optional)</string>
@@ -717,4 +715,25 @@
     <string name="grouplair_tour_done_title">That\'s it!</string>
     <string name="grouplair_tour_done_text">Now you know where to find it. Spot something? Tell us, and you might become VIP.</string>
     <string name="grouplair_tour_done_button">Start chatting</string>
+
+    <!-- Tidier settings and chat menus (2026-12-29) -->
+    <string name="grouplair_group_settings_dms">Direct messages</string>
+    <string name="grouplair_group_settings_dms_desc">Who can send direct messages in this group</string>
+    <string name="grouplair_settings_chats">Chats</string>
+    <string name="grouplair_settings_media">Media &amp; storage</string>
+    <string name="grouplair_settings_privacy">Privacy &amp; security</string>
+    <string name="grouplair_requests_view">View requests</string>
+    <string name="grouplair_requests_automatic">Automatic</string>
+    <string name="grouplair_requests_allow">Allow</string>
+    <string name="grouplair_media_downloads">Automatic downloads</string>
+    <string name="grouplair_media_storage">Storage</string>
+    <string name="grouplair_privacy_security">Security</string>
+    <string name="grouplair_privacy_others">What others see</string>
+    <string name="grouplair_privacy_contact">Contact</string>
+    <string name="grouplair_path_desc">The route your messages take</string>
+    <string name="grouplair_menu_group">Group</string>
+    <string name="grouplair_menu_me">For me</string>
+    <string name="grouplair_menu_admin">Admin</string>
+    <string name="grouplair_menu_chat">Chat</string>
+    <string name="grouplair_menu_community">Community</string>
 </resources>

@@ -184,6 +184,8 @@ interface StorageProtocol {
     fun markConversationAsReadUpToMessage(messageId: MessageId)
     fun markConversationAsUnread(threadId: Long)
     fun getLastSeen(threadAddress: Address.Conversable): Long?
+    /** Which of these messages in the group we know to be sent by [sender]. */
+    fun messageHashesSentBy(hashes: Set<String>, sender: String, closedGroupId: String): Set<String>
     fun ensureMessageHashesAreSender(hashes: Set<String>, sender: String, closedGroupId: String): Boolean
     fun insertDataExtractionNotificationMessage(senderPublicKey: String, message: DataExtractionNotificationInfoMessage, sentTimestamp: Long)
     fun insertMessageRequestResponseFromYou(threadId: Long)

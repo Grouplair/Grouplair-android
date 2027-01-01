@@ -1237,27 +1237,20 @@ class GroupManagerV2Impl @Inject constructor(
                 "No thread ID found for the group"
             }
 
-        val hashes = deleteMemberContent.messageHashesList
+        val hashes = deleteMemberContent.messageHashesList.let { asked ->
+            if (senderIsVerifiedAdmin || asked.isEmpty()) asked
+            else storage.messageHashesSentBy(asked.toSet(), sender.hexString, groupId.hexString).toList()
+        }
         val memberIds = deleteMemberContent.memberSessionIdsList
 
         if (hashes.isNotEmpty()) {
-            // If the sender is a verified admin, or the sender is the actual sender of the messages,
-            // we can mark them as deleted locally.
-            if (senderIsVerifiedAdmin ||
-                storage.ensureMessageHashesAreSender(
-                    hashes.toSet(),
-                    sender.hexString,
-                    groupId.hexString
-                )) {
-                // We'll delete everything the admin says
-                messageDataProvider.markMessagesAsDeleted(
-                    threadId = threadId,
-                    serverHashes = hashes,
-                    displayedMessage = application.getString(
-                        R.string.deleteMessageDeletedGlobally
-                    )
+            messageDataProvider.markMessagesAsDeleted(
+                threadId = threadId,
+                serverHashes = hashes,
+                displayedMessage = application.getString(
+                    R.string.deleteMessageDeletedGlobally
                 )
-            }
+            )
         }
 
         // To be able to delete a user's messages, the sender must be a verified admin
@@ -1276,12 +1269,7 @@ class GroupManagerV2Impl @Inject constructor(
             // If hashes are given, these are the messages to delete. To be able to delete these
             // messages from the swarm, the deletion request must be sent by an admin, or the messages
             // belong to the requester.
-            if (hashes.isNotEmpty() && (
-                        senderIsVerifiedAdmin || storage.ensureMessageHashesAreSender(
-                            hashes = hashes.toSet(),
-                            sender = sender.hexString,
-                            closedGroupId = groupId.hexString))
-            ) {
+            if (hashes.isNotEmpty()) {
                 swarmApiExecutor.execute(
                     SwarmApiRequest(
                         swarmPubKeyHex = groupId.hexString,

@@ -1,7 +1,7 @@
 # Grouplair for Android — source code
 
 Grouplair is a fork of Session for Android 1.33.9 (GPLv3, see LICENSE) and stays on the Session network.
-This is the complete source of Grouplair 1.33.9 (version code 494). The list of changes is at
+This archive is the complete source of Grouplair 1.33.9 (version code 500). The list of changes is at
 https://grouplair.com/changelog.
 
 Not included (private to the publisher, needed only for official builds):

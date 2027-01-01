@@ -17,4 +17,8 @@ class JoinLinkTest {
         assertNull(JoinLink.codeFrom("grouplair://join/"))
         assertNull(JoinLink.codeFrom(null))
     }
+
+    @Test fun aBrokenLinkIsNoCodeAndNoCrash() {
+        for (bad in listOf("%zz", "%", "ABCD%2", "%E0%A4%A")) assertNull(JoinLink.codeFrom("grouplair://join/$bad"))
+    }
 }

@@ -69,7 +69,7 @@ class SaveAttachmentTask @JvmOverloads constructor(context: Context, count: Int 
 
         fun saveAttachment(context: Context, attachment: Attachment): String? {
             val contentType = checkNotNull(MediaUtil.getJpegCorrectedMimeTypeIfRequired(attachment.contentType))
-            var filename = attachment.filename
+            val filename = safeName(attachment.filename)
             Log.i(TAG, "Saving attachment as: $filename")
 
             val outputUri: Uri = getMediaStoreContentUriForType(contentType)
@@ -216,6 +216,10 @@ class SaveAttachmentTask @JvmOverloads constructor(context: Context, count: Int 
             val storage = File(Environment.getExternalStoragePublicDirectory(type), ALBUM).apply { mkdirs() }
             return storage.absolutePath
         }
+
+        /** The file name without folders. */
+        internal fun safeName(name: String): String =
+            name.substringAfterLast('/').substringAfterLast('\\').trim().trimStart('.').ifEmpty { "file" }
 
         private fun getFileNameParts(fileName: String): Array<String> {
             val tokens = fileName.split("\\.(?=[^\\.]+$)".toRegex()).toTypedArray()

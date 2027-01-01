@@ -494,12 +494,13 @@ interface TextSecurePreferences {
         // endregion
         @JvmStatic
         fun isScreenLockEnabled(context: Context): Boolean {
-            return getBooleanPreference(context, SCREEN_LOCK, false)
+            return org.thoughtcrime.securesms.accounts.AppLock.of(context).isOn()
         }
 
         @JvmStatic
         fun setScreenLockEnabled(context: Context, value: Boolean) {
             setBooleanPreference(context, SCREEN_LOCK, value)
+            org.thoughtcrime.securesms.accounts.AppLock.of(context).set(value)
         }
 
         @JvmStatic
@@ -697,11 +698,11 @@ class AppTextSecurePreferences @Inject constructor(
 
 
     override fun isScreenLockEnabled(): Boolean {
-        return getBooleanPreference(TextSecurePreferences.SCREEN_LOCK, false)
+        return TextSecurePreferences.isScreenLockEnabled(context)
     }
 
     override fun setScreenLockEnabled(value: Boolean) {
-        setBooleanPreference(TextSecurePreferences.SCREEN_LOCK, value)
+        TextSecurePreferences.setScreenLockEnabled(context, value)
         _events.tryEmit(TextSecurePreferences.SCREEN_LOCK,)
     }
 

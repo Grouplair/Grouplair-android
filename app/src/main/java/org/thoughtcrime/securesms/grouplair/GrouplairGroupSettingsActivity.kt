@@ -76,7 +76,8 @@ class GrouplairGroupSettingsActivity : FullComposeScreenLockActivity() {
             busy = false
         }
 
-        BasePreferenceScreens(onBack = this::finish, title = stringResource(R.string.grouplair_group_settings)) {
+        BasePreferenceScreens(onBack = this::finish, title = stringResource(
+            if (protectedGroup) R.string.grouplair_group_settings else R.string.grouplair_group_settings_dms)) {
             item {
                 Column(
                     Modifier.fillMaxWidth().padding(LocalDimensions.current.spacing),

@@ -38,8 +38,6 @@ class GroupDms(private val load: () -> String?, private val save: (String) -> Un
 
     fun groupFor(peerHex: String): AccountId? = state().peers[peerHex.lowercase()]?.let(::AccountId)
 
-    fun peersOf(groupId: AccountId): Set<String> = state().peers.filterValues { it == groupId.hexString }.keys
-
     fun groups(): Set<AccountId> = state().peers.values.toSet().map(::AccountId).toSet()
 
     fun isLeft(groupId: AccountId): Boolean = groupId.hexString in state().left
@@ -88,6 +86,13 @@ class GroupDms(private val load: () -> String?, private val save: (String) -> Un
             address is org.session.libsession.utilities.Address.Standard && isPeer(address.accountId.hexString)
 
         fun isPeer(hex: String): Boolean = current?.groupFor(hex) != null
+
+        /**
+         * Arrived for the account itself, but the sender is someone we only know through a protected group: those chats go
+         * through our identity in that group, never through the account. Group invites are separate and stay.
+         */
+        fun isForGroupIdentity(message: org.session.libsession.messaging.messages.Message): Boolean =
+            message !is org.session.libsession.messaging.messages.control.GroupUpdated && isPeer(message.sender.orEmpty())
 
         private const val PREFS = "grouplair_group_dms"
         private const val KEY = "state"

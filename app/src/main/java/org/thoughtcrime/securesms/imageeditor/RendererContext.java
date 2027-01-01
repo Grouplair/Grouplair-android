@@ -5,6 +5,7 @@ import android.graphics.Canvas;
 import android.graphics.Matrix;
 import android.graphics.Point;
 import android.graphics.RectF;
+import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -37,6 +38,9 @@ public final class RendererContext {
   private float fade = 1f;
 
   private boolean isEditing = true;
+
+  @Nullable
+  private Integer outsideColor;
 
   public RendererContext(@NonNull Context context, @NonNull Canvas canvas, @NonNull Ready rendererReady, @NonNull Invalidate invalidate) {
     this.context       = context;
@@ -72,6 +76,18 @@ public final class RendererContext {
 
   public boolean isEditing() {
     return isEditing;
+  }
+
+  /**
+   * Color for everything outside the (cropped) image, instead of black. On screen this is the background of the theme.
+   */
+  public void setOutsideColor(@ColorInt int outsideColor) {
+    this.outsideColor = outsideColor;
+  }
+
+  @ColorInt
+  public int getOutsideColor(@ColorInt int defaultColor) {
+    return outsideColor != null ? outsideColor : defaultColor;
   }
 
   public void setFade(float fade) {

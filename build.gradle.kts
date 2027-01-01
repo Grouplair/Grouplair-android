@@ -39,6 +39,13 @@ plugins {
 
 allprojects {
     repositories {
+        // Our own build of libsession-util-android, see third_party/libsession/README.md
+        maven {
+            url = uri(rootDir.resolve("third_party/maven"))
+            content {
+                includeVersionByRegex("org\\.sessionfoundation", "libsession-util-android", ".*-gl\\d+")
+            }
+        }
         maven {
             url = uri("https://oxen.rocks/session-foundation/libsession-util-android/maven")
             content {

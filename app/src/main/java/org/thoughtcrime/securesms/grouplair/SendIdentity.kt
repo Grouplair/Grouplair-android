@@ -33,7 +33,6 @@ class SendIdentity(
 
     class Identity(val groupId: AccountId?, val senderId: String, val edSecret: ByteArray) {
         val attachPro: Boolean get() = groupId == null
-        val syncToSelf: Boolean get() = groupId == null
     }
 
     class LeftGroup : IllegalStateException("You left this group")

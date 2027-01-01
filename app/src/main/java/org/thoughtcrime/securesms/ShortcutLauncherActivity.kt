@@ -23,7 +23,9 @@ class ShortcutLauncherActivity : AppCompatActivity() {
 
         val serializedAddress = intent.getStringExtra(KEY_SERIALIZED_ADDRESS)
 
-        if (serializedAddress == null) {
+        val address = serializedAddress?.let { runCatching { fromSerialized(it) as? Address.Conversable }.getOrNull() }
+
+        if (address == null) {
             Toast.makeText(this, R.string.invalidShortcut, Toast.LENGTH_SHORT).show()
             startActivity(Intent(this, HomeActivity::class.java))
             finish()
@@ -35,10 +37,9 @@ class ShortcutLauncherActivity : AppCompatActivity() {
 
         // start the appropriate conversation activity and finish this one
         lifecycleScope.launch(Dispatchers.Default) {
-            val address = fromSerialized(serializedAddress)
             val intent = ConversationActivityV2.createIntent(
                 this@ShortcutLauncherActivity,
-                address = address as Address.Conversable
+                address = address
             )
 
             backStack.addNextIntent(intent)

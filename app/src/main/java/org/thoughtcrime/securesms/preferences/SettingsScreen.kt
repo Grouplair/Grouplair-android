@@ -3,7 +3,6 @@ package org.thoughtcrime.securesms.preferences
 import android.annotation.SuppressLint
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -67,12 +66,9 @@ import com.bumptech.glide.integration.compose.GlideImage
 import org.session.libsession.utilities.Phrase
 import network.loki.messenger.BuildConfig
 import network.loki.messenger.R
-import org.session.libsession.network.model.PathStatus
 import org.session.libsession.utilities.NonTranslatableStringConstants.NETWORK_NAME
 import org.thoughtcrime.securesms.debugmenu.DebugActivity
 import org.thoughtcrime.securesms.grouplair.VipRing
-import org.thoughtcrime.securesms.home.PathActivity
-import org.thoughtcrime.securesms.messagerequests.MessageRequestsActivity
 import org.thoughtcrime.securesms.preferences.SettingsViewModel.AvatarDialogState.TempAvatar
 import org.thoughtcrime.securesms.preferences.SettingsViewModel.AvatarDialogState.UserAvatar
 import org.thoughtcrime.securesms.preferences.SettingsViewModel.Commands.ClearData
@@ -112,7 +108,6 @@ import org.thoughtcrime.securesms.ui.GetString
 import org.thoughtcrime.securesms.ui.ItemButton
 import org.thoughtcrime.securesms.ui.dialog.LoadingDialog
 import org.thoughtcrime.securesms.ui.dialog.OpenURLAlertDialog
-import org.thoughtcrime.securesms.ui.PathDot
 import org.thoughtcrime.securesms.ui.ProBadge
 import org.thoughtcrime.securesms.ui.ProBadgeText
 import org.thoughtcrime.securesms.ui.RadioOption
@@ -142,7 +137,6 @@ import org.thoughtcrime.securesms.ui.theme.accentTextButtonColors
 import org.thoughtcrime.securesms.ui.theme.dangerButtonColors
 import org.thoughtcrime.securesms.ui.theme.monospace
 import org.thoughtcrime.securesms.ui.theme.primaryBlue
-import org.thoughtcrime.securesms.ui.theme.primaryGreen
 import org.thoughtcrime.securesms.util.AvatarUIData
 import org.thoughtcrime.securesms.util.AvatarUIElement
 import org.thoughtcrime.securesms.util.State
@@ -405,7 +399,6 @@ fun Settings(
 
             // Buttons
             if (!profileMode) Buttons(
-                pathStatus = uiState.pathStatus,
                 postPro = uiState.isPostPro,
                 proDataState = uiState.proDataState,
                 sendCommand = sendCommand
@@ -669,7 +662,6 @@ private fun ProfileLinkCard(avatarData: AvatarUIData?, name: String, onClick: ()
 
 @Composable
 fun Buttons(
-    pathStatus: PathStatus,
     postPro: Boolean,
     proDataState: ProDataState,
     sendCommand: (SettingsViewModel.Commands) -> Unit,
@@ -693,91 +685,57 @@ fun Buttons(
             Spacer(modifier = Modifier.height(LocalDimensions.current.xsSpacing))
         }
 
-        Cell {
-            Column {
-                if(postPro){
-                    ItemButton(
-                        text = annotatedStringResource(
-                            when (proDataState.type) {
-                                    is ProStatus.Active -> Phrase.from(
-                                        LocalContext.current,
-                                        R.string.sessionProBeta
-                                    )
-                                        .format().toString()
-
-                                    is ProStatus.NeverSubscribed -> Phrase.from(
-                                        LocalContext.current,
-                                        R.string.upgradeSession
-                                    )
-                                        .format().toString()
-
-                                    is ProStatus.Expired -> Phrase.from(
-                                        LocalContext.current,
-                                        R.string.proRenewBeta
-                                    )
-                                        .format().toString()
-                                }
-                            ),
-                            icon = {
-                                Image(
-                                    modifier = Modifier.size(LocalDimensions.current.iconLargeAvatar)
-                                        .align(Alignment.Center),
-                                    painter = painterResource(R.drawable.ic_pro_badge),
-                                    contentDescription = null,
-                                )
-                            },
-                            modifier = Modifier.qaTag(R.string.qa_settings_item_pro),
-                            // The row id above is the tap target and carries no text; this one is on the
-                            // label, so a test can read WHICH of the three states the row is showing.
-                            textQaTag = R.string.qa_settings_item_pro_title,
-                            colors = accentTextButtonColors()
-                        ) {
-                           activity?.push<ProSettingsActivity>()
-                        }
-
-                        Divider()
-                }
-
-                // Invite a friend
+        if (postPro) {
+            Cell {
                 ItemButton(
-                    text = annotatedStringResource(R.string.sessionInviteAFriend),
-                    iconRes = R.drawable.ic_user_round_plus,
-                    modifier = Modifier.qaTag(R.string.AccessibilityId_sessionInviteAFriend)
-                ) { context.sendInvitationToUseSession() }
-            }
-        }
+                    text = annotatedStringResource(
+                        when (proDataState.type) {
+                                is ProStatus.Active -> Phrase.from(
+                                    LocalContext.current,
+                                    R.string.sessionProBeta
+                                )
+                                    .format().toString()
 
-        Spacer(modifier = Modifier.height(LocalDimensions.current.xsSpacing))
+                                is ProStatus.NeverSubscribed -> Phrase.from(
+                                    LocalContext.current,
+                                    R.string.upgradeSession
+                                )
+                                    .format().toString()
 
-        Cell {
-            Column {
-                Crossfade(when (pathStatus){
-                        PathStatus.BUILDING -> LocalColors.current.warning
-                        PathStatus.ERROR -> LocalColors.current.danger
-                        else -> primaryGreen
-                    }, label = "path") {
-                    ItemButton(
-                        modifier = Modifier.qaTag(R.string.qa_settings_item_path),
-                        text = annotatedStringResource(R.string.onionRoutingPath),
+                                is ProStatus.Expired -> Phrase.from(
+                                    LocalContext.current,
+                                    R.string.proRenewBeta
+                                )
+                                    .format().toString()
+                            }
+                        ),
                         icon = {
-                            PathDot(
-                                modifier = Modifier.align(Alignment.Center),
-                                dotSize = LocalDimensions.current.iconSmall,
-                                color = it
+                            Image(
+                                modifier = Modifier.size(LocalDimensions.current.iconLargeAvatar)
+                                    .align(Alignment.Center),
+                                painter = painterResource(R.drawable.ic_pro_badge),
+                                contentDescription = null,
                             )
                         },
-                    ) { activity?.push<PathActivity>() }
-                }
-
+                        modifier = Modifier.qaTag(R.string.qa_settings_item_pro),
+                        // The row id above is the tap target and carries no text; this one is on the
+                        // label, so a test can read WHICH of the three states the row is showing.
+                        textQaTag = R.string.qa_settings_item_pro_title,
+                        colors = accentTextButtonColors()
+                    ) {
+                       activity?.push<ProSettingsActivity>()
+                    }
             }
-        }
 
-        Spacer(modifier = Modifier.height(LocalDimensions.current.xsSpacing))
+            Spacer(modifier = Modifier.height(LocalDimensions.current.xsSpacing))
+
+        }
 
         // Grouplair: all groups whose bot you manage, in one place
         Cell {
-            ItemButton(annotatedStringResource(R.string.grouplair_my_groups), R.drawable.ic_bot, Modifier.qaTag(R.string.qa_sucsession_generic)) {
-                activity?.push<org.thoughtcrime.securesms.grouplair.bot.BotGroupsActivity>()
+            Column {
+                ItemButton(annotatedStringResource(R.string.grouplair_my_groups),
+                    R.drawable.ic_bot, Modifier.qaTag(R.string.qa_sucsession_generic)) { activity?.push<org.thoughtcrime.securesms.grouplair.bot.BotGroupsActivity>() }
             }
         }
 
@@ -785,20 +743,24 @@ fun Buttons(
 
         Cell {
             Column {
-                ItemButton(annotatedStringResource(R.string.sessionPrivacy),
-                    R.drawable.ic_lock_keyhole, Modifier.qaTag(R.string.AccessibilityId_sessionPrivacy)) { activity?.push<PrivacySettingsActivity>() }
+                ItemButton(annotatedStringResource(R.string.grouplair_settings_chats),
+                    R.drawable.ic_message_square, Modifier.qaTag(R.string.AccessibilityId_sessionConversations)) { activity?.push<ChatSettingsActivity>() }
+                Divider()
+
+                ItemButton(annotatedStringResource(R.string.sessionMessageRequests),
+                    R.drawable.ic_message_square_warning, Modifier.qaTag(R.string.AccessibilityId_sessionMessageRequests)) { activity?.push<RequestSettingsActivity>() }
                 Divider()
 
                 ItemButton(annotatedStringResource(R.string.sessionNotifications),
                     R.drawable.ic_volume_2, Modifier.qaTag(R.string.AccessibilityId_notifications)) { activity?.push<NotificationSettingsActivity>() }
                 Divider()
 
-                ItemButton(annotatedStringResource(R.string.sessionConversations),
-                    R.drawable.ic_users_round, Modifier.qaTag(R.string.AccessibilityId_sessionConversations)) { activity?.push<ChatSettingsActivity>() }
+                ItemButton(annotatedStringResource(R.string.grouplair_settings_media),
+                    R.drawable.ic_images, Modifier.qaTag(R.string.qa_sucsession_generic)) { activity?.push<MediaStorageSettingsActivity>() }
                 Divider()
 
-                ItemButton(annotatedStringResource(R.string.sessionMessageRequests),
-                    R.drawable.ic_message_square_warning, Modifier.qaTag(R.string.AccessibilityId_sessionMessageRequests)) { activity?.push<MessageRequestsActivity>() }
+                ItemButton(annotatedStringResource(R.string.grouplair_settings_privacy),
+                    R.drawable.ic_lock_keyhole, Modifier.qaTag(R.string.AccessibilityId_sessionPrivacy)) { activity?.push<PrivacySettingsActivity>() }
             }
         }
 
@@ -807,25 +769,25 @@ fun Buttons(
         Cell {
             Column {
                 // Always reachable: Session's option to hide it permanently has been removed
-                ItemButton(
-                    annotatedStringResource(R.string.sessionRecoveryPassword),
-                    R.drawable.ic_recovery_password_custom,
-                    Modifier.qaTag(R.string.AccessibilityId_sessionRecoveryPasswordMenuItem)
-                ) { activity?.push<RecoveryPasswordActivity>() }
+                ItemButton(annotatedStringResource(R.string.sessionRecoveryPassword),
+                    R.drawable.ic_recovery_password_custom, Modifier.qaTag(R.string.AccessibilityId_sessionRecoveryPasswordMenuItem)) { activity?.push<RecoveryPasswordActivity>() }
                 Divider()
 
                 ItemButton(annotatedStringResource(R.string.sessionHelp),
                     R.drawable.ic_question_custom, Modifier.qaTag(R.string.AccessibilityId_help)) { activity?.push<HelpSettingsActivity>() }
-                Divider()
+            }
+        }
 
-                ItemButton(
-                    text = annotatedStringResource(R.string.sessionClearData),
-                    iconRes = R.drawable.ic_trash_2,
-                    modifier = Modifier.qaTag(R.string.AccessibilityId_sessionClearData),
-                    colors = dangerButtonColors(),
-                ) {
-                    sendCommand(ShowClearDataDialog)
-                }
+        Spacer(modifier = Modifier.height(LocalDimensions.current.xsSpacing))
+
+        Cell {
+            ItemButton(
+                text = annotatedStringResource(R.string.sessionClearData),
+                iconRes = R.drawable.ic_trash_2,
+                modifier = Modifier.qaTag(R.string.AccessibilityId_sessionClearData),
+                colors = dangerButtonColors(),
+            ) {
+                sendCommand(ShowClearDataDialog)
             }
         }
     }
@@ -1169,7 +1131,6 @@ private fun SettingsScreenPreview() {
                 isPostPro = true,
                 username = "Atreyu",
                 accountID = "053d30141d0d35d9c4b30a8f8880f8464e221ee71a8aff9f0dcefb1e60145cea5144",
-                pathStatus = PathStatus.READY,
                 version = "1.26.0",
             ),
             sendCommand = {},

@@ -139,7 +139,8 @@ class VipLooks(
             val entry = Entry(style, valid?.color ?: 0, valid?.exp ?: 0, sentAt, owner, if (owner) valid!!.label else 0)
             val updated = others + (senderHex to entry)
             mutableState.value = mutableState.value.copy(others = updated)
-            if (known?.copy(sentAt = sentAt) != entry) prefs[OTHERS] = updated
+            // Without expired passes, or the list only grows
+            if (known?.copy(sentAt = sentAt) != entry) prefs[OTHERS] = updated.filterValues { it.exp > nowSeconds() }
         }
     }
 

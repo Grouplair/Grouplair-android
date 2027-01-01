@@ -24,7 +24,7 @@ public final class InverseFillRenderer implements Renderer {
   public void render(@NonNull RendererContext rendererContext) {
     rendererContext.canvas.save();
     rendererContext.canvas.clipPath(path);
-    rendererContext.canvas.drawColor(color);
+    rendererContext.canvas.drawColor(rendererContext.getOutsideColor(color));
     rendererContext.canvas.restore();
   }
 

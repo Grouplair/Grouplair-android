@@ -14,10 +14,12 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.session.libsession.network.model.PathStatus
 import org.session.libsession.utilities.TextSecurePreferences
 import org.session.libsession.utilities.TextSecurePreferences.Companion.CALL_NOTIFICATIONS_ENABLED
 import org.session.libsession.utilities.TextSecurePreferences.Companion.DISABLE_PASSPHRASE_PREF
@@ -43,7 +45,8 @@ class PrivacySettingsPreferenceViewModel @Inject constructor(
     private val configFactory: ConfigFactory,
     private val app: Application,
     private val typingStatusRepository: TypingStatusRepository,
-    private val notificationManager: NotificationManagerCompat
+    private val notificationManager: NotificationManagerCompat,
+    pathManager: org.session.libsession.network.onion.PathManager,
 ) : ViewModel() {
 
     private val keyguardSecure = MutableStateFlow(true)
@@ -63,22 +66,9 @@ class PrivacySettingsPreferenceViewModel @Inject constructor(
     private val _scrollAction = MutableStateFlow(ScrollAction())
     val scrollAction: StateFlow<ScrollAction> = _scrollAction
 
-    // Use this to get index for UI item. We need the index to tell the listState where to scroll
-    // list things ordered by how they appear on the list
-    private var prefItemsOrder = listOf(
-        CALL_NOTIFICATIONS_ENABLED,
-        SCREEN_LOCK,
-        "community_message_requests",
-        CommunicationPreferences.READ_RECEIPT_ENABLED.name,
-        MEDIA_SAVED_NOTICES.name,
-        TYPING_INDICATORS,
-        LINK_PREVIEWS,
-        INCOGNITO_KEYBOARD_PREF
-    )
-
     private val screenLockFlow =
         combine(
-            prefs.observeBooleanKey(SCREEN_LOCK, default = false),
+            prefs.observeBooleanKey(SCREEN_LOCK, default = false).map { prefs.isScreenLockEnabled() },
             prefs.observeBooleanKey(DISABLE_PASSPHRASE_PREF, default = false),
             keyguardSecure
         ) { screenLockPref, isPasswordDisabled, keyguard ->
@@ -119,6 +109,10 @@ class PrivacySettingsPreferenceViewModel @Inject constructor(
     init {
         prefStorage.watch(viewModelScope, MEDIA_SAVED_NOTICES)
             .onEach { on -> _uiState.update { it.copy(mediaSavedNotices = on) } }
+            .launchIn(viewModelScope)
+
+        pathManager.status
+            .onEach { status -> _uiState.update { it.copy(pathStatus = status) } }
             .launchIn(viewModelScope)
 
         _uiState.update { it.copy(allowCommunityMessageRequests = isCommunityMessageRequestsEnabled) }
@@ -164,7 +158,7 @@ class PrivacySettingsPreferenceViewModel @Inject constructor(
             val keyToScroll = action.scrollAndToggleKey ?: action.scrollToKey
             ?: return@launch  // nothing to do
 
-            val index = prefItemsOrder.indexOf(keyToScroll)
+            val index = PrivacyOrder.indexOf(keyToScroll)
             if (index >= 0) {
                 delay(500L) // slight delay to make the transition less jarring
                 _uiEvents.tryEmit(
@@ -368,6 +362,8 @@ class PrivacySettingsPreferenceViewModel @Inject constructor(
         val linkPreviewEnabled: Boolean = false,
 
         val allowCommunityMessageRequests: Boolean = false, // Get from userConfigs
+
+        val pathStatus: PathStatus = PathStatus.BUILDING,
 
         val showCallsWarningDialog: Boolean = false,
         val showSlowModeCallsWarningDialog: Boolean = false,

@@ -13,6 +13,7 @@ import java.io.IOException
  *  3. `accounts/.tmp` folders → `accounts/<slot>`
  * Every phase is idempotent (it only moves what is still in its source), so [recover] simply redoes the
  * recorded phase and the ones after it. Must only run while no process uses either account.
+ * The records are written before anything moves: later on only a rename is needed, also when the phone is full.
  */
 class AccountSwitcher(private val dataDir: File) {
 
@@ -45,6 +46,7 @@ class AccountSwitcher(private val dataDir: File) {
         val slotDir = AccountSlots.slotDir(dataDir, slot)
         require(slotDir.isDirectory) { "Slot '$slot' does not exist" }
         check(!journalExists()) { "A switch is already in progress" }
+        for (phase in 1..3) prepareJournal(slot, phase)
         run(slot, fromPhase = 1, crashAfterPhase = crashAfterPhase, crashHalfway = crashHalfway)
     }
 
@@ -62,7 +64,7 @@ class AccountSwitcher(private val dataDir: File) {
     private fun run(slot: String, fromPhase: Int, crashAfterPhase: Int, crashHalfway: Boolean) {
         val slotDir = AccountSlots.slotDir(dataDir, slot)
         for (phase in fromPhase..3) {
-            writeJournal(slot, phase)
+            if (phase != fromPhase || !journalExists()) writeJournal(slot, phase)
             val (from, to) = when (phase) {
                 1 -> dataDir to tmpDir
                 2 -> slotDir to dataDir
@@ -84,20 +86,28 @@ class AccountSwitcher(private val dataDir: File) {
             if (target.exists()) {
                 // An empty target (e.g. created by a process that started too early) can be replaced.
                 if (target.isDirectory && target.list().isNullOrEmpty()) target.delete()
-                else throw IOException("Cannot move ${dir.name}: target already exists")
+                // Moved before the interruption; Android makes a new, empty cache folder whenever the app starts.
+                else if (dir.list().isNullOrEmpty()) { dir.delete(); continue }
+                else throw FileAlreadyExistsException(dir, target, "Cannot move ${dir.name}: target already exists")
             }
             if (!dir.renameTo(target)) throw IOException("Failed to move ${dir.path} to ${target.path}")
         }
     }
 
-    private fun writeJournal(slot: String, phase: Int) {
+    private fun prepared(phase: Int) = File(accountsDir, "switch.journal.$phase")
+
+    private fun prepareJournal(slot: String, phase: Int) {
         accountsDir.mkdirs()
-        val tmp = File(accountsDir, "switch.journal.tmp")
-        FileOutputStream(tmp).use { out ->
+        FileOutputStream(prepared(phase)).use { out ->
             out.write("$slot\n$phase\n".toByteArray())
             out.fd.sync()
         }
-        if (!tmp.renameTo(journal)) throw IOException("Failed to write switch journal")
+    }
+
+    private fun writeJournal(slot: String, phase: Int) {
+        // Not there when an older version started this switch
+        if (!prepared(phase).exists()) prepareJournal(slot, phase)
+        if (!prepared(phase).renameTo(journal)) throw IOException("Failed to write switch journal")
     }
 
     companion object {

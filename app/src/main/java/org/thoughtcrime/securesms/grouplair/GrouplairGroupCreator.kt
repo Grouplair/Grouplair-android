@@ -57,19 +57,12 @@ class GrouplairGroupCreator(
 
         // Retried until the bot's admin rights (and our admin status) reach the gateway
         val proof = proofFor(groupId)
-        var tries = 0
-        var r = gregister(groupId, proof)
-        while (r?.status != "ok" && (CreateGroupForm.shouldRetryPublish(r?.status, tries) ||
-                    (r?.status == "denied" && tries < CreateGroupForm.MAX_PUBLISH_ATTEMPTS))) {
-            tries++
-            delay(retryDelayMs)
-            r = gregister(groupId, proof)
-        }
+        val r = askUntilAdmin(retryDelayMs, retryDenied = true) { gregister(groupId, proof) }
         check(r?.status == "ok") { "gregister: ${r?.status}" }
         if (!public) return Outcome(groupId, r!!.joinCode, null)
 
         onStage(Stage.PUBLISHING, groupId)
-        val reply = publishWithRetry(groupId, proof.member)
+        val reply = askUntilAdmin(retryDelayMs) { publish(groupId, proof.member) }
         return Outcome(groupId, reply?.joinCode?.ifEmpty { null } ?: r!!.joinCode, reply)
     }
 
@@ -84,31 +77,28 @@ class GrouplairGroupCreator(
         onStage(Stage.ADDING_BOT, groupId)
         promote(groupId, bot)
         if (!public) {
-            var tries = 0
-            var r = oregister(groupId)
-            while (r?.status != "ok" && (CreateGroupForm.shouldRetryPublish(r?.status, tries) ||
-                        (r?.status == "denied" && tries < CreateGroupForm.MAX_PUBLISH_ATTEMPTS))) {
-                tries++
-                delay(retryDelayMs)
-                r = oregister(groupId)
-            }
+            val r = askUntilAdmin(retryDelayMs, retryDenied = true) { oregister(groupId) }
             check(r?.status == "ok") { "oregister: ${r?.status}" }
             return Outcome(groupId, r!!.joinCode, null)
         }
         onStage(Stage.PUBLISHING, groupId)
-        val reply = publishWithRetry(groupId, null)
+        val reply = askUntilAdmin(retryDelayMs) { publish(groupId, null) }
         return Outcome(groupId, reply?.joinCode.orEmpty(), reply)
     }
 
-    private suspend fun publishWithRetry(groupId: AccountId, member: String?): GrouplairProtocol.Reply? {
-        var attempt = 0
-        while (true) {
-            val reply = publish(groupId, member)
-            if (!CreateGroupForm.shouldRetryPublish(reply?.status, attempt)) return reply
-            attempt++
-            delay(retryDelayMs)
-        }
-    }
-
     companion object { private const val ASK_AGAIN_MS = 12_000L }
+}
+
+/** Asks the bot again until its admin rights (and ours) have reached the server. */
+internal suspend fun askUntilAdmin(waitMs: Long, retryDenied: Boolean = false,
+                                   ask: suspend () -> GrouplairProtocol.Reply?): GrouplairProtocol.Reply? {
+    var attempt = 0
+    while (true) {
+        val reply = ask()
+        val again = CreateGroupForm.shouldRetryPublish(reply?.status, attempt) ||
+            (retryDenied && reply?.status == "denied" && attempt < CreateGroupForm.MAX_PUBLISH_ATTEMPTS)
+        if (!again) return reply
+        attempt++
+        delay(waitMs)
+    }
 }

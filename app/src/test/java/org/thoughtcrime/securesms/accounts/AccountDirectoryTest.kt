@@ -28,7 +28,6 @@ class AccountDirectoryTest {
         assertFalse(list[1].active)
         assertEquals("Three", list[2].meta?.name)
         assertEquals(2, list[2].meta?.unread)
-        assertEquals("s2", AccountDirectory(data).freeSlot())
     }
 
     @Test

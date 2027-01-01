@@ -49,6 +49,13 @@ class StatusEmojisTest {
         assertEquals(StatusEmoji.RAINBOW, store().statusOf(alice))
     }
 
+    @Test fun `people without an emoji are not kept`() {
+        val s = store()
+        s.onVisibleMessage(alice, false, 6, 5)
+        s.onVisibleMessage(alice, false, 0, 6)
+        assertEquals(emptyMap<String, StatusEmojis.Entry>(), store().state.value.others)
+    }
+
     @Test fun `wire ids are unique and fixed`() {
         assertEquals((1..21).toList(), StatusEmoji.entries.map { it.id })
         assertEquals((8..21).toList(), StatusEmoji.entries.filter { it.vip }.map { it.id })

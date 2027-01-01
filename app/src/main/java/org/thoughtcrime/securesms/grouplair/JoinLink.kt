@@ -8,6 +8,7 @@ object JoinLink {
         if (uri == null || !uri.startsWith(PREFIX, ignoreCase = true)) return null
         val raw = uri.substring(PREFIX.length).trimEnd('/').substringBefore('?').substringBefore('#')
         if (raw.isEmpty() || '/' in raw) return null
-        return GrouplairProtocol.normalizeCode(java.net.URLDecoder.decode(raw, "UTF-8"))
+        val code = runCatching { java.net.URLDecoder.decode(raw, "UTF-8") }.getOrNull() ?: return null
+        return GrouplairProtocol.normalizeCode(code)
     }
 }

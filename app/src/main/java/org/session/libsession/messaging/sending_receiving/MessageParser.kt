@@ -123,7 +123,8 @@ class MessageParser @Inject constructor(
         )
     }
 
-    private fun parseMessage(
+    @VisibleForTesting
+    internal fun parseMessage(
         sender: AccountId,
         contentPlaintext: ByteArray,
         pro: DecodedPro?,
@@ -185,6 +186,15 @@ class MessageParser @Inject constructor(
         val isSenderSelf = sender == currentUserId || sender in currentUserBlindedIDs
         if (isSenderSelf && !message.isSelfSendValid) {
             throw NonRetryableException("Ignoring self send message")
+        }
+
+        // The sync target belongs to copies of our own messages
+        if (!isSenderSelf) {
+            when (message) {
+                is VisibleMessage -> message.syncTarget = null
+                is ExpirationTimerUpdate -> message.syncTarget = null
+                else -> Unit
+            }
         }
 
         // Fill in message fields
@@ -251,10 +261,11 @@ class MessageParser @Inject constructor(
         // message arrives back from server we can identify it. The logic can be removed if we can
         // calculate message hash before sending it out so we can use the existing hash de-duplication
         // mechanism.
-        if (storage.isDuplicateMessage(messageTimestampMs)) {
+        val duplicateKey = duplicateKey(sender.hexString, messageTimestampMs, isSenderSelf)
+        if (storage.isDuplicateMessage(duplicateKey)) {
             throw NonRetryableException("Duplicate message")
         }
-        storage.addReceivedMessageTimestamp(messageTimestampMs)
+        storage.addReceivedMessageTimestamp(duplicateKey)
 
         return ParseResult(
             message = message,
@@ -369,6 +380,7 @@ class MessageParser @Inject constructor(
             payload = data,
             proBackendPubKey = proBackendConfig.get().ed25519PubKey,
         )
+        requirePossibleDate(envelop.timestamp.toEpochMilli(), serverTimestampMs)
 
         return parseMessage(
             decodedEnvelope = envelop,
@@ -451,6 +463,7 @@ class MessageParser @Inject constructor(
             groupEd25519PrivateKeys = keys.toTypedArray(),
             proBackendPubKey = proBackendConfig.get().ed25519PubKey,
         )
+        requirePossibleDate(decoded.timestamp.toEpochMilli(), serverTimestampMs)
 
         return parseMessage(
             decodedEnvelope = decoded,
@@ -488,6 +501,10 @@ class MessageParser @Inject constructor(
             proBackendPubKey = proBackendConfig.get().ed25519PubKey,
         )
 
+        if (!communitySignature.isValid(msg.sessionId, msg.data, msg.signature)) {
+            throw NonRetryableException("Community message without a valid signature of its sender")
+        }
+
         val sender = AccountId(msg.sessionId)
 
         return parseMessage(
@@ -501,6 +518,10 @@ class MessageParser @Inject constructor(
             messageTimestampMs = msg.posted?.toEpochMilli() ?: 0L,
             currentUserBlindedIDs = currentUserBlindedIDs,
         ).also { result ->
+            // Communities have chat messages only
+            if (result.message !is VisibleMessage) {
+                throw NonRetryableException("Not a chat message: ${result.message.javaClass.simpleName}")
+            }
             result.message.openGroupServerMessageID = msg.id
         }
     }
@@ -539,5 +560,29 @@ class MessageParser @Inject constructor(
             messageTimestampMs = msg.postedAt?.toEpochMilli() ?: 0L,
             currentUserBlindedIDs = currentUserBlindedIDs,
         )
+    }
+
+    /** A message is written before it is stored; the server's time counts, our own clock only when we don't have that. */
+    private fun requirePossibleDate(sentMs: Long, serverTimestampMs: Long) {
+        if (!isPossibleDate(sentMs, serverTimestampMs.takeIf { it > 0 } ?: snodeClock.currentTimeMillis()))
+            throw NonRetryableException("Message with an impossible date")
+    }
+
+    @VisibleForTesting
+    internal var communitySignature = org.session.libsession.messaging.open_groups.CommunitySignature.Default
+
+    companion object {
+        /** How far clocks may differ. */
+        const val CLOCK_MARGIN_MS = 5 * 60_000L
+
+        fun isPossibleDate(sentMs: Long, storedMs: Long): Boolean = sentMs in 0..(storedMs + CLOCK_MARGIN_MS)
+
+        /** What the duplicate check remembers: the plain timestamp for our own messages (added when we send them), for
+         *  others a negative number made from sender and timestamp together. */
+        fun duplicateKey(senderHex: String, timestampMs: Long, isSenderSelf: Boolean): Long {
+            if (isSenderSelf) return timestampMs
+            val hash = java.security.MessageDigest.getInstance("SHA-256").digest("${senderHex.lowercase()}:$timestampMs".toByteArray())
+            return java.nio.ByteBuffer.wrap(hash).long or Long.MIN_VALUE
+        }
     }
 }

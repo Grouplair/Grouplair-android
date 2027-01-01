@@ -402,7 +402,9 @@ fun ThreadDatabase.getTotalUnreadCount(): Int {
           (SELECT COUNT(*) FROM ${SmsDatabase.TABLE_NAME} s JOIN ${ThreadDatabase.TABLE_NAME} t ON s.${SmsDatabase.THREAD_ID} = t.${ThreadDatabase.ID}
             WHERE s.${SmsDatabase.DATE_SENT} > t.${ThreadDatabase.LAST_SEEN} AND NOT s.${MmsSmsColumns.IS_OUTGOING} AND NOT s.${MmsSmsColumns.IS_DELETED})
         + (SELECT COUNT(*) FROM ${MmsDatabase.TABLE_NAME} m JOIN ${ThreadDatabase.TABLE_NAME} t ON m.${MmsSmsColumns.THREAD_ID} = t.${ThreadDatabase.ID}
-            WHERE m.${MmsDatabase.DATE_SENT} > t.${ThreadDatabase.LAST_SEEN} AND NOT m.${MmsSmsColumns.IS_OUTGOING} AND NOT m.${MmsSmsColumns.IS_DELETED})
+            WHERE m.${MmsDatabase.DATE_SENT} > t.${ThreadDatabase.LAST_SEEN} AND NOT m.${MmsSmsColumns.IS_OUTGOING} AND NOT m.${MmsSmsColumns.IS_DELETED}
+            -- Our own "you accepted the request" notice, as in getThreads
+            AND NOT (m.${MmsSmsColumns.MESSAGE_REQUEST_RESPONSE} = 1 AND m.${MmsSmsColumns.ADDRESS} != t.${ThreadDatabase.ADDRESS}))
     """
     return readableDatabase.rawQuery(sql).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
 }

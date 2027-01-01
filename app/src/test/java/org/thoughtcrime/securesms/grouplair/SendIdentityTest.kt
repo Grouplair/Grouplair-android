@@ -40,7 +40,6 @@ class SendIdentityTest {
         assertEquals(me, id.senderId)
         assertArrayEquals(accountSecret, id.edSecret)
         assertTrue(id.attachPro)
-        assertTrue(id.syncToSelf)
     }
 
     @Test fun groupDmPeerUsesTheGroupIdentity() {
@@ -49,7 +48,6 @@ class SendIdentityTest {
         assertEquals(derivedId(protectedGroup), id.senderId)
         assertArrayEquals(ByteArray(64) { 3 }, id.edSecret)
         assertFalse(id.attachPro)
-        assertFalse(id.syncToSelf)
     }
 
     @Test fun protectedGroupMessageUsesTheGroupIdentityWithoutPro() {
@@ -70,7 +68,6 @@ class SendIdentityTest {
         val id = ids.resolve(Destination.Contact(GrouplairProtocol.BOT_ID), asGroup = protectedGroup)
         assertEquals(protectedGroup, id.groupId)
         assertEquals(derivedId(protectedGroup), id.senderId)
-        assertFalse(id.syncToSelf)
     }
 
     @Test(expected = SendIdentity.LeftGroup::class)

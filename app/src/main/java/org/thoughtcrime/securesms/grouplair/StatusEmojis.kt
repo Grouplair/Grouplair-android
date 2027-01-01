@@ -86,7 +86,8 @@ class StatusEmojis(
             if (known != null && sentAt < known.sentAt) return
             val updated = others + (senderHex to Entry(status, sentAt))
             mutableState.value = mutableState.value.copy(others = updated)
-            if (known?.status != status) prefs[OTHERS] = updated
+            // Without the people who show nothing any more, or the list only grows
+            if (known?.status != status) prefs[OTHERS] = updated.filterValues { it.status != 0 }
         }
     }
 

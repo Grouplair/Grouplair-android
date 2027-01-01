@@ -98,8 +98,8 @@ class AccountSwitchActivity : Activity() {
                 // Its service was kept alive (sticky) while we were on the new-account screen: stop it first, or
                 // Android restarts it and it recreates an empty account in the folder we just removed
                 runCatching { stopService(SlotService.intent(this, target)) }
-                AppProcesses.killAndWait(this, listOf(target))
-                switcher.removeSlot(target)
+                if (AppProcesses.killAndWait(this, listOf(target))) switcher.removeSlot(target)
+                else Log.w(TAG, "The new account's process did not stop, $target kept")
             } else Log.w(TAG, "Cancelled add left a set-up account in $target, kept")
             returnFile.delete()
             withContext(Dispatchers.Main) { openApp(threadAddress) }

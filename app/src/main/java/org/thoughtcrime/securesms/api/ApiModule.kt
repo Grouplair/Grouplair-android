@@ -91,7 +91,8 @@ class APIModule {
     @Singleton
     @Named(HTTP_EXECUTOR_SEMAPHORE_NAME)
     fun provideHttpExecutorSemaphore(): Semaphore {
-        return Semaphore(20)
+        // Grouplair: was 20. Waiting for an answer no longer takes a thread (OkHttpApiExecutor)
+        return Semaphore(40)
     }
 
     @Provides

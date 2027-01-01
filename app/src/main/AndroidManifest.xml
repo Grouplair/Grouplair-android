@@ -193,6 +193,11 @@
         <activity
             android:name="org.thoughtcrime.securesms.grouplair.JoinByCodeActivity"
             android:exported="false" />
+        <!-- Image cropper library -->
+        <activity
+            android:name="com.canhub.cropper.CropImageActivity"
+            android:exported="false"
+            tools:replace="android:exported" />
         <activity
             android:name="org.thoughtcrime.securesms.grouplair.JoinGroupActivity"
             android:exported="true"
@@ -212,6 +217,12 @@
             android:exported="false" />
         <activity
             android:name="org.thoughtcrime.securesms.preferences.ChatSettingsActivity" />
+        <activity
+            android:name="org.thoughtcrime.securesms.preferences.RequestSettingsActivity"
+            android:exported="false" />
+        <activity
+            android:name="org.thoughtcrime.securesms.preferences.MediaStorageSettingsActivity"
+            android:exported="false" />
         <activity
             android:name="org.thoughtcrime.securesms.preferences.HelpSettingsActivity"
             android:label="@string/sessionHelp"/>

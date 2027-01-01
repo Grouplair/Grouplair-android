@@ -20,7 +20,6 @@ class GroupDmsTest {
         val again = dms()
         assertEquals(g1, again.groupFor(p1))
         assertEquals(g2, again.groupFor(p2))
-        assertEquals(setOf(p1), again.peersOf(g1))
         assertNull(again.groupFor("05" + "ff".repeat(32)))
     }
 

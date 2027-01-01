@@ -69,9 +69,6 @@ class GroupDmPolicy(
         else -> Refusal.OFF
     }
 
-    /** Outgoing side, same rule; false while unknown. */
-    fun canMessage(g: AccountId, peerHex: String): Boolean = isFresh(g) && allowed(g, peerHex)
-
     private fun allowed(g: AccountId, peer: String): Boolean {
         if (!isMember(g, peer)) return false
         return when (policy(g)) {

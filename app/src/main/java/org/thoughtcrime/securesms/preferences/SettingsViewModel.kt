@@ -37,8 +37,6 @@ import org.session.libsession.messaging.open_groups.api.CommunityApiExecutor
 import org.session.libsession.messaging.open_groups.api.CommunityApiRequest
 import org.session.libsession.messaging.open_groups.api.DeleteAllInboxMessagesApi
 import org.session.libsession.messaging.open_groups.api.execute
-import org.session.libsession.network.model.PathStatus
-import org.session.libsession.network.onion.PathManager
 import org.session.libsession.utilities.StringSubstitutionConstants.VERSION_KEY
 import org.session.libsession.utilities.TextSecurePreferences
 import org.session.libsession.utilities.recipients.Recipient
@@ -93,7 +91,6 @@ class SettingsViewModel @Inject constructor(
     private val avatarUploadManager: AvatarUploadManager,
     private val attachmentProcessor: AttachmentProcessor,
     private val donationManager: DonationManager,
-    private val pathManager: PathManager,
     private val swarmApiExecutor: SwarmApiExecutor,
     private val deleteAllMessageApiFactory: DeleteAllMessageApi.Factory,
     private val communityApiExecutor: CommunityApiExecutor,
@@ -110,7 +107,6 @@ class SettingsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(UIState(
         username = "",
         accountID = selfRecipient.value.address.address,
-        pathStatus = PathStatus.BUILDING,
         version = getVersionNumber(),
         isPostPro = proStatusManager.isPostPro(),
         proDataState = getDefaultSubscriptionStateData(),
@@ -146,12 +142,6 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             proStatusManager.postProLaunchStatus.collect { postPro ->
                 _uiState.update { it.copy(isPostPro = postPro) }
-            }
-        }
-
-        viewModelScope.launch {
-            pathManager.status.collect { status ->
-                _uiState.update { it.copy(pathStatus = status) }
             }
         }
 
@@ -689,7 +679,6 @@ class SettingsViewModel @Inject constructor(
     data class UIState(
         val username: String,
         val accountID: String,
-        val pathStatus: PathStatus,
         val version: CharSequence = "",
         val showLoader: Boolean = false,
         val avatarDialogState: AvatarDialogState = AvatarDialogState.NoAvatar,

@@ -209,6 +209,7 @@ class WebRtcCallBridge @Inject constructor(
                 return@execute
             }
 
+            _hasAcceptedCall.value = false // every call starts unanswered
             callManager.onPreOffer(callId, address) {
                 setCallNotification(TYPE_INCOMING_PRE_OFFER, address)
                 callManager.postViewModelState(CallViewModel.State.CALL_PRE_OFFER_INCOMING)
@@ -304,9 +305,16 @@ class WebRtcCallBridge @Inject constructor(
         }
     }
 
-    fun handleAnswerCall() {
+    /** [forCall] = the call the user said yes to, null when that is simply the one on screen. */
+    fun handleAnswerCall(forCall: UUID? = null) {
         serviceExecutor.execute {
             Log.d(TAG, "Handle answer call")
+            // Only a call that is ringing right now can be accepted
+            if (callManager.currentConnectionState !in CallState.CAN_DECLINE_STATES ||
+                (forCall != null && forCall != callManager.callId)) {
+                Log.w(TAG, "That call is not ringing any more")
+                return@execute
+            }
             _hasAcceptedCall.value = true
 
             val recipient = callManager.recipient ?: return@execute Log.e(
@@ -447,9 +455,15 @@ class WebRtcCallBridge @Inject constructor(
             }
 
             callManager.postViewModelState(CallViewModel.State.CALL_ANSWER_OUTGOING)
-            callManager.handleResponseMessage(
-                address, callId, SessionDescription(SessionDescription.Type.ANSWER, sdp)
-            )
+            try {
+                callManager.handleResponseMessage(
+                    address, callId, SessionDescription(SessionDescription.Type.ANSWER, sdp)
+                )
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not use the answer", e)
+                callManager.postConnectionError()
+                terminate()
+            }
         }
     }
 
@@ -575,7 +589,8 @@ class WebRtcCallBridge @Inject constructor(
                 context,
                 type,
                 recipient?.let(recipientRepository::getRecipientSync),
-                notificationChannelManager
+                notificationChannelManager,
+                callManager.callId
             )
         )
     }

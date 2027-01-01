@@ -1,0 +1,76 @@
+diff --git a/include/session/config.hpp b/include/session/config.hpp
+index 1be5f283..ef68c248 100644
+--- a/include/session/config.hpp
++++ b/include/session/config.hpp
+@@ -30,6 +30,9 @@ inline constexpr int MAX_MESSAGE_SIZE = 76'800;  // 76.8kB = Storage server's li
+ // not exceed 255 parts (but that would be insane anyway).
+ inline constexpr int MAX_MULTIPART_SIZE = 5'000'000;
+ 
++/// Maximum size of a decompressed config message.
++inline constexpr size_t MAX_DECOMPRESSED_SIZE = 25'000'000;
++
+ // Application data data types:
+ using scalar = std::variant<int64_t, std::string>;
+ 
+diff --git a/src/attachments.cpp b/src/attachments.cpp
+index 29e885be..58e4cd00 100644
+--- a/src/attachments.cpp
++++ b/src/attachments.cpp
+@@ -76,6 +76,13 @@ size_t encrypted_size(size_t plaintext_size) {
+ }
+ 
+ std::optional<size_t> decrypted_max_size(size_t encrypted_size) {
++    // The last chunk has at least one byte of data.
++    if (encrypted_size <= 1 + ENCRYPT_HEADER)
++        return std::nullopt;
++    if (size_t last = (encrypted_size - 1 - ENCRYPT_HEADER) % ENCRYPTED_CHUNK_TOTAL;
++        last > 0 && last <= ENCRYPT_CHUNK_OVERHEAD)
++        return std::nullopt;
++
+     size_t sz = encrypted_size - 1 /* 'S' identifier */ - 1 /* minimum padding length */ -
+                 ENCRYPT_HEADER;
+ 
+@@ -557,7 +564,9 @@ size_t decrypt(
+                 size_t final_size = init_data.size() + (inend - inpos) -
+                                     (inend - inpos + ENCRYPTED_CHUNK_TOTAL - 1) /
+                                             ENCRYPTED_CHUNK_TOTAL * ENCRYPT_CHUNK_OVERHEAD;
+-                assert(out.size() >= final_size);
++                if (out.size() < std::max(final_size, init_data.size()))
++                    throw std::runtime_error{
++                            "Attachment decryption failed: output buffer too small"};
+                 decrypted = std::copy(padend, padbuf.end(), decrypted);
+ 
+                 if (tag == crypto_secretstream_xchacha20poly1305_TAG_FINAL) {
+@@ -583,7 +592,8 @@ size_t decrypt(
+                     "Attachment decryption failed: data ended before end of stream"};
+ 
+         size_t chunk_size = std::min(inend - inpos - ENCRYPT_CHUNK_OVERHEAD, ENCRYPT_CHUNK_SIZE);
+-        assert(decrypted + chunk_size <= out.data() + out.size());
++        if (chunk_size > static_cast<size_t>(out.data() + out.size() - decrypted))
++            throw std::runtime_error{"Attachment decryption failed: output buffer too small"};
+ 
+         unsigned char tag;
+         if (crypto_secretstream_xchacha20poly1305_pull(
+diff --git a/src/config/base.cpp b/src/config/base.cpp
+index 8cc503d7..fa2983d1 100644
+--- a/src/config/base.cpp
++++ b/src/config/base.cpp
+@@ -246,7 +246,7 @@ ConfigBase::_handle_multipart(std::string_view msg_id, std::span<const unsigned
+ 
+             if (recombined[0] == 'z') {
+                 if (auto decompressed = zstd_decompress(std::span<const unsigned char>{
+-                            recombined.data() + 1, recombined.size() - 1});
++                            recombined.data() + 1, recombined.size() - 1}, MAX_DECOMPRESSED_SIZE);
+                     decompressed && !decompressed->empty()) {
+                     log::debug(
+                             cat,
+@@ -475,7 +475,8 @@ std::unordered_set<std::string> ConfigBase::_merge(
+ 
+         if (was_compressed) {  // zstd-compressed data
+             if (auto decompressed = zstd_decompress(
+-                        std::span<const unsigned char>{plain.data() + 1, plain.size() - 1});
++                        std::span<const unsigned char>{plain.data() + 1, plain.size() - 1},
++                        MAX_DECOMPRESSED_SIZE);
+                 decompressed && !decompressed->empty())
+                 plain = std::move(*decompressed);
+             else {

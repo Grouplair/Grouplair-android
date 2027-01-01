@@ -50,6 +50,7 @@ class InviteContactsJob @AssistedInject constructor(
         private const val GROUP = "group"
         private const val MEMBER = "member"
         private const val REINVITE = "reinvite"
+        private const val SAVE_AGAIN_AFTER_MS = 5_000L
 
     }
 
@@ -77,6 +78,7 @@ class InviteContactsJob @AssistedInject constructor(
         val sessionId = AccountId(groupSessionId)
 
         val failures = mutableListOf<Pair<String, Throwable>>()
+        val everything = LinkedHashMap<String, Result<Unit>>()
 
         // Grouplair: a few at a time, see InviteQueue
         inviteProgress.begin(groupSessionId, remaining.distinct().size)
@@ -92,11 +94,18 @@ class InviteContactsJob @AssistedInject constructor(
                 progress = { people -> inviteProgress.advance(groupSessionId, people) },
             ) { results, left ->
                 saveResults(sessionId, results)
+                everything += results
                 results.forEach { (id, result) -> result.exceptionOrNull()?.let { failures += id to it } }
 
                 // After a restart of the app the job goes on with the people it had not reached yet
                 remaining = left
                 if (left.isNotEmpty() && id != null) storage.persistJob(this)
+            }
+            // While people join and leave, the bot changes the same member list; statuses can get lost in that. Once more at the end
+            // (only what differs is changed, and nobody who accepted).
+            if (complete && everything.size > InviteQueue.AT_ONCE) {
+                kotlinx.coroutines.delay(SAVE_AGAIN_AFTER_MS)
+                saveResults(sessionId, everything)
             }
         } finally {
             inviteProgress.failed(groupSessionId, failures.map { it.first })
@@ -166,7 +175,9 @@ class InviteContactsJob @AssistedInject constructor(
 
         // Grouplair: in a protected group the invitation comes from our group identity
         messageSender.sendNonDurably(update, Destination.Contact(memberSessionId), false,
-            asGroup = sendIdentity.forGroupControl(sessionId))
+            asGroup = sendIdentity.forGroupControl(sessionId),
+            // One server in the network that doesn't answer held up the counter for minutes (2026-12-28)
+            dontWaitForOneNode = true)
     }
 
     private fun saveResults(sessionId: AccountId, results: Map<String, Result<Unit>>) {

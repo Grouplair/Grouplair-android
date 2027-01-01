@@ -56,13 +56,6 @@ data class MessageLook(@SerialName("b") val bubble: Int = 0, @SerialName("c") va
 
     fun toJson(): String = json.encodeToString(serializer(), this)
 
-    /** Adds [effect] to a range, or removes it when exactly that range already has it (in the same colour). */
-    fun toggled(effect: TextEffect, from: Int, to: Int, color: Int): MessageLook {
-        val new = LookSpan(effect.id, from, to, if (effect.usesColour) color else 0xFFFFFF)
-        return copy(spans = if (new in spans) spans - new
-            else spans.filterNot { it.effect == new.effect && it.from == from && it.to == to } + new)
-    }
-
     companion object {
         const val MAX_BYTES = 4_000
         const val MAX_SPANS = 60

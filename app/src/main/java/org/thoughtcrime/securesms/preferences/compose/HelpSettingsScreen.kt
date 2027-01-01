@@ -3,6 +3,7 @@ package org.thoughtcrime.securesms.preferences.compose
 import android.Manifest
 import android.os.Build
 import android.widget.Toast
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,6 +18,7 @@ import network.loki.messenger.R
 import org.thoughtcrime.securesms.permissions.Permissions
 import org.thoughtcrime.securesms.ui.ActionRowItem
 import org.thoughtcrime.securesms.ui.CategoryCell
+import org.thoughtcrime.securesms.ui.Divider
 import org.thoughtcrime.securesms.ui.GetString
 import org.thoughtcrime.securesms.ui.IconActionRowItem
 import org.thoughtcrime.securesms.ui.components.ExportLogsDialog
@@ -92,10 +94,11 @@ fun HelpSettings(
         onBack = onBackPressed,
         title = GetString(R.string.sessionHelp).string()
     ) {
+        // Grouplair: no "help translate" row (that is Session's Crowdin project), and no Feedback and Support rows: both
+        // only opened the bug form, which is already at the top (2026-12-28).
         item {
-            CategoryCell(
-                modifier = Modifier,
-            ) {
+            CategoryCell {
+                Column {
                 IconActionRowItem(
                     modifier = Modifier.fillMaxWidth(),
                     title = annotatedStringResource(R.string.grouplair_report_problem),
@@ -104,15 +107,35 @@ fun HelpSettings(
                     qaTag = R.string.qa_sucsession_generic,
                     onClick = { context.startActivity(org.thoughtcrime.securesms.grouplair.ReportProblemActivity.intent(context)) }
                 )
+                Divider()
+                IconActionRowItem(
+                    modifier = Modifier.fillMaxWidth(),
+                    title = annotatedStringResource(R.string.helpFAQ),
+                    icon = R.drawable.ic_square_arrow_up_right,
+                    iconSize = LocalDimensions.current.iconSmall,
+                    qaTag = R.string.qa_help_settings_faq,
+                    onClick = { sendCommand(HelpSettingsViewModel.Commands.OpenUrl(FAQ_URL)) }
+                )
+                Divider()
+                IconActionRowItem(
+                    modifier = Modifier.fillMaxWidth(),
+                    title = annotatedStringResource(R.string.grouplair_contact_zero),
+                    icon = R.drawable.ic_chevron_right,
+                    iconSize = LocalDimensions.current.iconSmall,
+                    qaTag = R.string.qa_sucsession_generic,
+                    onClick = {
+                        context.startActivity(android.content.Intent(context, org.thoughtcrime.securesms.grouplair.ContactZeroActivity::class.java))
+                    }
+                )
+                }
             }
 
             Spacer(modifier = Modifier.height(LocalDimensions.current.smallSpacing))
         }
 
         item {
-            CategoryCell(
-                modifier = Modifier,
-            ) {
+            CategoryCell {
+                Column {
                 ActionRowItem(
                     modifier = Modifier.fillMaxWidth(),
                     title = annotatedStringResource(R.string.helpReportABugExportLogs),
@@ -130,47 +153,7 @@ fun HelpSettings(
                         )
                     }
                 )
-            }
-
-            Spacer(modifier = Modifier.height(LocalDimensions.current.smallSpacing))
-        }
-
-        // Grouplair: no "help translate" row (that is Session's Crowdin project), and no Feedback and Support rows: both
-        // only opened the bug form, which is already at the top (2026-12-28).
-
-        item {
-            CategoryCell(
-                modifier = Modifier,
-            ) {
-                IconActionRowItem(
-                    modifier = Modifier.fillMaxWidth(),
-                    title = annotatedStringResource(R.string.helpFAQ),
-                    icon = R.drawable.ic_square_arrow_up_right,
-                    iconSize = LocalDimensions.current.iconSmall,
-                    qaTag = R.string.qa_help_settings_faq,
-                    onClick = { sendCommand(HelpSettingsViewModel.Commands.OpenUrl(FAQ_URL)) }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(LocalDimensions.current.smallSpacing))
-        }
-
-
-        // Grouplair: last on purpose, bugs and questions go to the site first
-        item {
-            CategoryCell(
-                modifier = Modifier,
-            ) {
-                IconActionRowItem(
-                    modifier = Modifier.fillMaxWidth(),
-                    title = annotatedStringResource(R.string.grouplair_contact_zero),
-                    icon = R.drawable.ic_chevron_right,
-                    iconSize = LocalDimensions.current.iconSmall,
-                    qaTag = R.string.qa_sucsession_generic,
-                    onClick = {
-                        context.startActivity(android.content.Intent(context, org.thoughtcrime.securesms.grouplair.ContactZeroActivity::class.java))
-                    }
-                )
+                }
             }
 
             Spacer(modifier = Modifier.height(LocalDimensions.current.smallSpacing))

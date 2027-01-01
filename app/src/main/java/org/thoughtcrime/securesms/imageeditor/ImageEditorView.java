@@ -77,7 +77,6 @@ public final class ImageEditorView extends FrameLayout {
   private RendererContext rendererContext;
 
   private int bgColor;
-  private final RectF bgRect = new RectF();
 
   @Nullable
   private EditSession editSession;
@@ -152,6 +151,8 @@ public final class ImageEditorView extends FrameLayout {
   protected void onDraw(Canvas canvas) {
     if (rendererContext == null || rendererContext.canvas != canvas) {
       rendererContext = new RendererContext(getContext(), canvas, rendererReady, rendererInvalidate);
+      // Not painted over afterwards: that only left a square, so the top and bottom of a tall photo were missing
+      rendererContext.setOutsideColor(bgColor);
     }
     rendererContext.save();
     try {
@@ -160,14 +161,6 @@ public final class ImageEditorView extends FrameLayout {
     } finally {
       rendererContext.restore();
     }
-
-    // Make sure the canvas doesn't apply any extra colors
-    bgRect.set(Bounds.FULL_BOUNDS);
-    viewMatrix.mapRect(bgRect);
-    int save = canvas.save();
-    canvas.clipOutRect(bgRect);
-    canvas.drawColor(bgColor);
-    canvas.restoreToCount(save);
   }
 
   private final RendererContext.Ready rendererReady = new RendererContext.Ready() {

@@ -28,9 +28,6 @@ class ModerationMenuTest {
     @Test fun nothingAllowedNothingShown() =
         assertEquals(emptyList<Option>(), ModerationMenu.messageOptions(emptyList(), incoming = true, hasHash = true))
 
-    @Test fun groupOptions() =
-        assertEquals(listOf(Option.MUTE_GROUP, Option.UNMUTE_GROUP, Option.SLEEP, Option.WAKE), ModerationMenu.groupOptions(all))
-
     @Test fun requestFields() {
         assertEquals(ModerationMenu.Request("timeout", minutes = 120), ModerationMenu.request(Option.TIMEOUT_2H))
         assertEquals(ModerationMenu.Request("mute_member"), ModerationMenu.request(Option.MUTE))

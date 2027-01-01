@@ -191,6 +191,9 @@ class SnodeClock @Inject constructor(
         return instantState.value?.now() ?: System.currentTimeMillis()
     }
 
+    /** False as long as [currentTimeMillis] is only the phone's own time. */
+    val hasNetworkTime: Boolean get() = instantState.value != null
+
     fun currentTimeSeconds(): Long = currentTimeMillis() / 1000
 
     fun currentTime(): java.time.Instant = java.time.Instant.ofEpochMilli(currentTimeMillis())

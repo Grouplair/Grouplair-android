@@ -55,6 +55,8 @@ class RecoveryPasswordViewModel @Inject constructor(
             .trim()
 
         ClipData.newPlainText("Seed", normalisedMnemonic)
+            // Android 13+: no preview of the words on screen, and keyboards leave it out of their history
+            .apply { description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) } }
             .let(application.clipboard::setPrimaryClip)
     }
 }

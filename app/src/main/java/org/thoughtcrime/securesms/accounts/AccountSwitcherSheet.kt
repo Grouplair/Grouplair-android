@@ -2,6 +2,7 @@ package org.thoughtcrime.securesms.accounts
 
 import android.content.Context
 import android.graphics.BitmapFactory
+import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -52,6 +53,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import network.loki.messenger.R
+import org.session.libsignal.utilities.Log
 import org.thoughtcrime.securesms.ui.GetString
 import org.thoughtcrime.securesms.ui.components.BaseBottomSheet
 import org.thoughtcrime.securesms.ui.dialog.AlertDialog
@@ -67,7 +69,7 @@ suspend fun removeAccount(context: Context, entry: AccountEntry) = withContext(D
         SlotService.start(context, entry.slot, SlotService.ACTION_REMOVE)
         delay(9_000)
     }
-    AppProcesses.killAndWait(context, listOf(entry.slot))
+    check(AppProcesses.killAndWait(context, listOf(entry.slot))) { "Account ${entry.slot} is still running, not removed" }
     AccountSwitcher(AccountSlots.realDataDir(context)).removeSlot(entry.slot)
 }
 
@@ -188,7 +190,10 @@ fun AccountSwitcherSheet(
                         // Not the sheet's scope: closing the sheet must not abort a half-done removal.
                         @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
                         kotlinx.coroutines.GlobalScope.launch(Dispatchers.Main) {
-                            runCatching { removeAccount(context.applicationContext, entry) }
+                            runCatching { removeAccount(context.applicationContext, entry) }.onFailure {
+                                Log.w("AccountSwitcherSheet", "Account not removed", it)
+                                Toast.makeText(context.applicationContext, R.string.grouplair_account_remove_failed, Toast.LENGTH_LONG).show()
+                            }
                             removing = removing - entry.slot
                             entries = withContext(Dispatchers.IO) { AccountDirectory(dataDir).list() }
                         }

@@ -21,6 +21,7 @@ import network.loki.messenger.libsession_util.util.GroupInfo
 import network.loki.messenger.libsession_util.util.KeyPair
 import org.session.libsession.database.MessageDataProvider
 import org.session.libsession.database.StorageProtocol
+import org.session.libsession.database.hashesSentBy
 import org.session.libsession.messaging.calls.CallMessageType
 import org.session.libsession.messaging.jobs.AttachmentUploadJob
 import org.session.libsession.messaging.jobs.Job
@@ -136,18 +137,19 @@ open class Storage @Inject constructor(
         return threadDatabase.getLastSeen(threadAddress)?.toEpochMilliseconds()
     }
 
-    override fun ensureMessageHashesAreSender(
+    override fun messageHashesSentBy(
         hashes: Set<String>,
         sender: String,
         closedGroupId: String
-    ): Boolean {
+    ): Set<String> {
         val threadId = getThreadId(fromSerialized(closedGroupId))!!
         val senderIsMe = sender == getUserPublicKey()
 
-        val info = lokiMessageDatabase.getSendersForHashes(threadId, hashes)
-
-        return if (senderIsMe) info.all { it.isOutgoing } else info.all { it.sender == sender }
+        return hashesSentBy(lokiMessageDatabase.getSendersForHashes(threadId, hashes), sender, senderIsMe)
     }
+
+    override fun ensureMessageHashesAreSender(hashes: Set<String>, sender: String, closedGroupId: String): Boolean =
+        hashes.isNotEmpty() && messageHashesSentBy(hashes, sender, closedGroupId).containsAll(hashes)
 
     override fun deleteMessagesByHash(threadId: Long, hashes: List<String>) {
         for (info in lokiMessageDatabase.getSendersForHashes(threadId, hashes.toSet())) {
@@ -183,6 +185,9 @@ open class Storage @Inject constructor(
         threadAddress: Address.Conversable,
         lastSeenTime: Long
     ) {
+        // Nothing can be read before it was written, so the marker never lies ahead
+        val now = if (clock.hasNetworkTime) clock.currentTimeMillis() else null
+        val lastSeenTime = LastRead.cap(lastSeenTime, now)
         var shouldUpdateLastRead = false
 
         configFactory.withMutableUserConfigs { configs ->
@@ -193,7 +198,7 @@ open class Storage @Inject constructor(
                 convo.unread = lastSeenTime < currentLastRead
             }
 
-            shouldUpdateLastRead = lastSeenTime > currentLastRead
+            shouldUpdateLastRead = lastSeenTime > currentLastRead || LastRead.isAhead(currentLastRead, now)
             if (shouldUpdateLastRead) {
                 convo.lastRead = lastSeenTime
             }

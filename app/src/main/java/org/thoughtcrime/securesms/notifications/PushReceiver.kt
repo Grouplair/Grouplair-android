@@ -236,6 +236,7 @@ class PushReceiver @Inject constructor(
                                 serverTimestampMs = pushData.metadata?.timestampMs ?: 0L,
                                 serverExpiryMs = pushData.metadata?.expiryMs,
                             )
+                            if (org.thoughtcrime.securesms.grouplair.GroupDms.isForGroupIdentity(result.message)) return@startProcessing
 
                             receivedMessageProcessor.processSwarmMessage(
                                 threadAddress = result.message.senderOrSync.toAddress() as Address.Conversable,

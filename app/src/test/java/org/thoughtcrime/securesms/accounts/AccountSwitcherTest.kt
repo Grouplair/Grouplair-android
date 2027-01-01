@@ -3,12 +3,14 @@ package org.thoughtcrime.securesms.accounts
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 
 class AccountSwitcherTest {
 
@@ -69,6 +71,53 @@ class AccountSwitcherTest {
             assertFalse(AccountSwitcher(data).recover())
             assertSwitched(data)
         }
+    }
+
+    @Test
+    fun `recover when an empty folder came back in the meantime`() {
+        val data = setUp()
+        AccountSwitcher(data).switchTo("s2", crashAfterPhase = 1, crashHalfway = true)
+        assertTrue(File(data, "app_parts").mkdir()) // what Android does with cache when the app starts
+        assertTrue(AccountStartup.awaitSwitch(data, timeoutMs = 0))
+        assertSwitched(data)
+    }
+
+    @Test
+    fun `nothing moves when the journal cannot be written`() {
+        val data = setUp()
+        File(data, "accounts/switch.journal.3").mkdirs() // stands in for a full disk
+        assertThrows(IOException::class.java) { AccountSwitcher(data).switchTo("s2") }
+        assertEquals("A", File(data, "databases/a.db").readText())
+        assertFalse(AccountSwitcher(data).journalExists())
+    }
+
+    @Test
+    fun `everything a recovery has to write is there before the first move`() {
+        val data = setUp()
+        AccountSwitcher(data).switchTo("s2", crashAfterPhase = 1, crashHalfway = false)
+        assertEquals("s2\n2\n", File(data, "accounts/switch.journal.2").readText())
+        assertEquals("s2\n3\n", File(data, "accounts/switch.journal.3").readText())
+    }
+
+    @Test
+    fun `startup does not open storage while a switch can still be finished`() {
+        val data = setUp()
+        File(data, "accounts/switch.journal").writeText("s2\n1\n")
+        val tmpDir = File(data, "accounts/.tmp")
+        tmpDir.writeText("") // a file where the folder should come: the move fails
+        assertThrows(IOException::class.java) { AccountStartup.awaitSwitch(data, timeoutMs = 0) }
+        tmpDir.delete()
+        assertTrue(AccountStartup.awaitSwitch(data, timeoutMs = 0))
+        assertSwitched(data)
+    }
+
+    @Test
+    fun `startup still opens an app that an older version left blocked`() {
+        val data = setUp()
+        File(data, "accounts/switch.journal").writeText("s2\n1\n")
+        File(data, "accounts/.tmp/databases").mkdirs(); File(data, "accounts/.tmp/databases/old.db").writeText("O")
+        assertFalse(AccountStartup.awaitSwitch(data, timeoutMs = 0))
+        assertEquals("O", File(data, "accounts/.tmp/databases/old.db").readText())
     }
 
     @Test

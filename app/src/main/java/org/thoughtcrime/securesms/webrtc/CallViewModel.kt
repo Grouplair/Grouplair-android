@@ -226,7 +226,7 @@ class CallViewModel @Inject constructor(
 
     fun flipCamera(): Unit = callManager.flipCamera()
 
-    fun answerCall(): Unit = rtcCallBridge.handleAnswerCall()
+    fun answerCall(callId: java.util.UUID? = null): Unit = rtcCallBridge.handleAnswerCall(callId)
 
     fun denyCall(): Unit = rtcCallBridge.handleDenyCall()
 

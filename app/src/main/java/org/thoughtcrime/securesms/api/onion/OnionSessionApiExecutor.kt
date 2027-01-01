@@ -1,5 +1,9 @@
 package org.thoughtcrime.securesms.api.onion
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.coroutineScope
+import org.thoughtcrime.securesms.grouplair.PathHealth
 import androidx.annotation.VisibleForTesting
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -140,11 +144,32 @@ class OnionSessionApiExecutor @Inject constructor(
         )
 
         val result = runCatching {
-            httpApiExecutor.send(
-                ctx = ctx,
-                req = httpRequest
-            )
+            coroutineScope {
+                // Grouplair: a path that hangs gives no error. Replace it while we wait, so the next request takes another one.
+                val sentAt = PathHealth.shared.now()
+                val watch = if (pathOverrides != null || payload.size > PathHealth.BIG_REQUEST) null else launch {
+                    delay(PathHealth.PATIENCE_MS)
+                    if (PathHealth.shared.hangs(path, sentAt)) {
+                        Log.w("OnionSessionApiExecutor", "Path does not answer, replacing it")
+                        pathManager.handleHangingPath(path)
+                    }
+                    // Requests to nodes can be asked twice (the same message is stored once); one to a server maybe not
+                    if (req is SessionApiRequest.SnodeJsonRPC) while (true) {
+                        delay(PathHealth.ABORT_MS)
+                        if (PathHealth.shared.lost(path, sentAt)) throw OnionError.PathTimedOut(
+                            status = ErrorStatus(code = 504, message = "No answer over this path", body = null),
+                            destination = onionDestination,
+                        )
+                    }
+                }
+                try {
+                    httpApiExecutor.send(ctx = ctx, req = httpRequest)
+                } finally {
+                    watch?.cancel()
+                }
+            }
         }.mapCatching { resp ->
+            if (resp.statusCode in 200..299) PathHealth.shared.answered(path)
             if (resp.statusCode in 200..299) {
                 try {
                     when (onionRequestVersion) {

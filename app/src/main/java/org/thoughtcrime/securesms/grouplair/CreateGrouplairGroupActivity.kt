@@ -139,6 +139,7 @@ class CreateGrouplairGroupActivity : FullComposeScreenLockActivity() {
         val listed = s.publishStatus == "published" || s.publishStatus == "already_listed"
         val text = when (s.publishStatus) {
             null -> if (s.hideIds) R.string.grouplair_add_people_code_desc else R.string.grouplair_join_code_open_desc
+            CreateGrouplairGroupViewModel.NO_CODE -> R.string.grouplair_create_no_code
             "published", "already_listed" -> R.string.grouplair_done_listed
             "denied" -> R.string.sucsession_mod_denied
             "captcha" -> R.string.sucsession_captcha_failed
@@ -147,7 +148,11 @@ class CreateGrouplairGroupActivity : FullComposeScreenLockActivity() {
             else -> R.string.sucsession_join_error
         }
         CreateDone(
-            title = stringResource(if (s.existingGroup != null) R.string.sucsession_publish_title else R.string.grouplair_done_title),
+            title = stringResource(when {
+                s.existingGroup != null -> R.string.sucsession_publish_title
+                s.publishStatus == CreateGrouplairGroupViewModel.NO_CODE -> R.string.grouplair_progress_created
+                else -> R.string.grouplair_done_title
+            }),
             name = s.name.trim(), text = stringResource(text), ok = s.publishStatus == null || listed, joinCode = s.joinCode,
             onShare = {
                 startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")

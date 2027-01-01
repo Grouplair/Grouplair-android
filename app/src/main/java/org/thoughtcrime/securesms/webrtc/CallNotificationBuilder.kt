@@ -19,6 +19,7 @@ import org.thoughtcrime.securesms.notifications.NotificationId
 import org.thoughtcrime.securesms.webrtc.WebRtcCallBridge.Companion.ACTION_DENY_CALL
 import org.thoughtcrime.securesms.webrtc.WebRtcCallBridge.Companion.ACTION_IGNORE_CALL
 import org.thoughtcrime.securesms.webrtc.WebRtcCallBridge.Companion.ACTION_LOCAL_HANGUP
+import java.util.UUID
 
 class CallNotificationBuilder {
 
@@ -34,7 +35,8 @@ class CallNotificationBuilder {
             context: Context,
             type: Int,
             recipient: Recipient?,
-            channels: NotificationChannelManager
+            channels: NotificationChannelManager,
+            callId: UUID? = null
         ): Notification {
             val contentIntent = WebRtcCallActivity.getCallActivityIntent(context)
 
@@ -76,7 +78,8 @@ class CallNotificationBuilder {
                             context,
                             WebRtcCallActivity.ACTION_ANSWER,
                             R.drawable.ic_phone,
-                            R.string.accept
+                            R.string.accept,
+                            callId
                         )
                     )
                     builder.priority = NotificationCompat.PRIORITY_MAX
@@ -144,9 +147,11 @@ class CallNotificationBuilder {
         }
 
         private fun getActivityNotificationAction(context: Context, action: String,
-                                                  @DrawableRes iconResId: Int, @StringRes titleResId: Int): NotificationCompat.Action {
+                                                  @DrawableRes iconResId: Int, @StringRes titleResId: Int,
+                                                  callId: UUID?): NotificationCompat.Action {
             val intent = WebRtcCallActivity.getCallActivityIntent(context)
                     .setAction(action)
+                    .putExtra(WebRtcCallActivity.EXTRA_CALL_ID, callId?.toString())
 
             val pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 

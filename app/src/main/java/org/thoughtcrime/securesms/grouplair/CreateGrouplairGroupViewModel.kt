@@ -4,7 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -50,6 +49,10 @@ class CreateGrouplairGroupViewModel @Inject constructor(
     ) {
         val formValid get() = CreateGroupForm.canCreate(name, description, publish || existingGroup != null)
         val canSubmit get() = formValid && step == Step.FORM
+
+        /** A new group that already exists must not look failed: people would make a second one. */
+        fun failed(): UiState =
+            if (existingGroup == null && groupAddress != null) copy(step = Step.DONE, publishStatus = NO_CODE) else copy(step = Step.FAILED)
     }
 
     private val _state = MutableStateFlow(UiState(
@@ -87,7 +90,7 @@ class CreateGrouplairGroupViewModel @Inject constructor(
                 Log.i("CreateGrouplairGroup", "done")
             } catch (e: Exception) {
                 Log.w("CreateGrouplairGroup", "failed", e)
-                _state.update { it.copy(step = Step.FAILED) }
+                _state.update { it.failed() }
             }
         }
     }
@@ -128,15 +131,15 @@ class CreateGrouplairGroupViewModel @Inject constructor(
         runCatching { groupManager.inviteMembers(groupId, listOf(bot), shareHistory = false, isReinvite = false) }
         groupManager.promoteMember(groupId, listOf(bot), isRepromote = false)
         _state.update { it.copy(step = Step.PUBLISHING) }
-        var attempt = 0
-        var reply: GrouplairProtocol.Reply?
-        while (true) {
-            reply = channel.publish(groupId.hexString, s.name.trim(), s.description.trim(), s.nsfw, captcha, null)
-            if (!CreateGroupForm.shouldRetryPublish(reply?.status, attempt)) break
-            attempt++
-            delay(CreateGroupForm.PUBLISH_RETRY_MS)
+        val reply = askUntilAdmin(CreateGroupForm.PUBLISH_RETRY_MS) {
+            channel.publish(groupId.hexString, s.name.trim(), s.description.trim(), s.nsfw, captcha, null)
         }
         _state.update { it.copy(step = Step.DONE, publishStatus = reply?.status ?: "timeout",
             joinCode = reply?.joinCode.orEmpty(), url = reply?.url.orEmpty()) }
+    }
+
+    companion object {
+        /** The group is there, but the bot could not be added or gave no join code. */
+        const val NO_CODE = "no_code"
     }
 }

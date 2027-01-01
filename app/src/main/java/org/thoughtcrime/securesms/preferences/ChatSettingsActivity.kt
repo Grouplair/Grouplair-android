@@ -1,11 +1,10 @@
 package org.thoughtcrime.securesms.preferences
 
-import android.content.Intent
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import dagger.hilt.android.AndroidEntryPoint
 import org.thoughtcrime.securesms.FullComposeScreenLockActivity
-import org.thoughtcrime.securesms.preferences.compose.ConversationsPreferenceScreen
+import org.thoughtcrime.securesms.preferences.compose.ChatsPreferenceScreen
 import org.thoughtcrime.securesms.preferences.compose.ChatsPreferenceViewModel
 
 @AndroidEntryPoint
@@ -15,15 +14,6 @@ class ChatSettingsActivity : FullComposeScreenLockActivity() {
     override fun ComposeContent() {
         val viewModel: ChatsPreferenceViewModel by viewModels()
 
-        ConversationsPreferenceScreen(
-            viewModel = viewModel,
-            onBlockedContactsClicked = {
-                startActivity(Intent(this, BlockedContactsActivity::class.java))
-            },
-            onBackPressed = this::finish,
-            onStorageClicked = {
-                startActivity(Intent(this, org.thoughtcrime.securesms.media.storage.StorageActivity::class.java))
-            },
-        )
+        ChatsPreferenceScreen(viewModel = viewModel, onBackPressed = this::finish)
     }
 }
